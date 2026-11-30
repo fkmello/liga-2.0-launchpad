@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CLASSIC_LEAGUE_EXPECTED_TEAMS,
+  findUnchangedClassicLeagueTeams,
   parseClassicLeagueRoster,
   resolveClassicLeagueCompletedRound,
 } from '../../supabase/functions/_shared/classicLeagueRules';
@@ -62,5 +63,43 @@ describe('parseClassicLeagueRoster', () => {
     const rows = rosterRows();
     rows[0] = ['', '', 'Sem ID', '', '', ''];
     expect(() => parseClassicLeagueRoster({ raw: rows })).toThrow(/esperados 60/);
+  });
+});
+
+
+describe('findUnchangedClassicLeagueTeams', () => {
+  it('flags every team whose accumulated points are exactly unchanged', () => {
+    const previous = [
+      { cartola_team_id: '1', points_championship: 100 },
+      { cartola_team_id: '2', points_championship: 200 },
+      { cartola_team_id: '3', points_championship: 300 },
+    ];
+    const current = [
+      { cartola_team_id: '1', points_championship: 110 },
+      { cartola_team_id: '2', points_championship: 200 },
+      { cartola_team_id: '3', points_championship: 301 },
+    ];
+
+    expect(findUnchangedClassicLeagueTeams(current, previous)).toEqual(['2']);
+  });
+
+  it('does not treat positive or negative score changes as unchanged', () => {
+    const previous = [
+      { cartola_team_id: '1', points_championship: 100 },
+      { cartola_team_id: '2', points_championship: 200 },
+    ];
+    const current = [
+      { cartola_team_id: '1', points_championship: 125.5 },
+      { cartola_team_id: '2', points_championship: 198 },
+    ];
+
+    expect(findUnchangedClassicLeagueTeams(current, previous)).toEqual([]);
+  });
+
+  it('uses exact equality without a tolerance margin', () => {
+    const previous = [{ cartola_team_id: '1', points_championship: 100 }];
+    const current = [{ cartola_team_id: '1', points_championship: 100.0001 }];
+
+    expect(findUnchangedClassicLeagueTeams(current, previous)).toEqual([]);
   });
 });
