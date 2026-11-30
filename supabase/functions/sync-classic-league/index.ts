@@ -1,6 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { fetchJsonWithRetry } from '../_shared/sync/http.ts';
-import { parseClassicLeagueRoster, resolveClassicLeagueCompletedRound, type ClassicLeagueRosterTeam } from '../_shared/classicLeagueRules.ts';
+import { findUnchangedClassicLeagueTeams, parseClassicLeagueRoster, resolveClassicLeagueCompletedRound, type ClassicLeagueRosterTeam } from '../_shared/classicLeagueRules.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -419,15 +419,14 @@ Deno.serve(async (req) => {
         }
         const previousByTeam = new Map(previousPoints.map((point) => [point.cartola_team_id, point.points_championship]));
         const missingPrevious = points.filter((point) => !previousByTeam.has(point.cartola_team_id));
-        const unchangedTeams = points.filter((point) =>
-          previousByTeam.has(point.cartola_team_id) &&
-          previousByTeam.get(point.cartola_team_id) === point.points_championship
-        );
-        if (previousByTeam.size !== 60 || missingPrevious.length > 0 || unchangedTeams.length > 0) {
-          const unchangedSample = unchangedTeams.slice(0, 10).map((point) => `${point.team_name} (${point.cartola_team_id})`);
+        const unchangedTeamIds = findUnchangedClassicLeagueTeams(points, previousPoints);
+        if (previousByTeam.size !== 60 || missingPrevious.length > 0 || unchangedTeamIds.length > 0) {
+          const unchangedSet = new Set(unchangedTeamIds);
+          const unchangedSample = points.filter((point) => unchangedSet.has(point.cartola_team_id))
+            .slice(0, 10).map((point) => `${point.team_name} (${point.cartola_team_id})`);
           const missingSample = missingPrevious.slice(0, 10).map((point) => `${point.team_name} (${point.cartola_team_id})`);
           throw new Error(
-            `Snapshot rejeitado: comparação inválida entre rodadas ${targetRound - 1} e ${targetRound}. ${unchangedTeams.length} times mantiveram exatamente o mesmo acumulado; ${missingPrevious.length} times não possuem correspondência na rodada anterior. Nenhum limite de tolerância é aplicado. Sem alteração: ${unchangedSample.join(', ') || 'nenhum'}${unchangedTeams.length > unchangedSample.length ? ', ...' : ''}. Sem correspondência: ${missingSample.join(', ') || 'nenhum'}${missingPrevious.length > missingSample.length ? ', ...' : ''}.`,
+            `Snapshot rejeitado: comparação inválida entre rodadas ${targetRound - 1} e ${targetRound}. ${unchangedTeamIds.length} times mantiveram exatamente o mesmo acumulado; ${missingPrevious.length} times não possuem correspondência na rodada anterior. Nenhum limite de tolerância é aplicado. Sem alteração: ${unchangedSample.join(', ') || 'nenhum'}${unchangedTeamIds.length > unchangedSample.length ? ', ...' : ''}. Sem correspondência: ${missingSample.join(', ') || 'nenhum'}${missingPrevious.length > missingSample.length ? ', ...' : ''}.`,
           );
         }
       } else if (points.some((point) => point.points_championship === 0)) {
