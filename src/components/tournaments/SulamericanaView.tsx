@@ -405,13 +405,13 @@ const SulamericanaView = ({ isUserTeam: _isUserTeamProp, rodadaBase, statusMerca
         {finished && podium && (
           <div className="mt-6">
             <TournamentPodium
-              title="Pódio"
+              title="PÓDIO SUL-AMERICANA"
               champion={podium.find(entry => entry.position === 1)?.team}
               runnerUp={podium.find(entry => entry.position === 2)?.team}
               third={podium.find(entry => entry.position === 3)?.team}
-              championBadge={podium.find(entry => entry.position === 1)?.badge}
-              runnerUpBadge={podium.find(entry => entry.position === 2)?.badge}
-              thirdBadge={podium.find(entry => entry.position === 3)?.badge}
+              championBadge={podium.find(entry => entry.position === 1)?.badge || (podium.find(entry => entry.position === 1)?.team ? findBadge(podium.find(entry => entry.position === 1)!.team) : undefined)}
+              runnerUpBadge={podium.find(entry => entry.position === 2)?.badge || (podium.find(entry => entry.position === 2)?.team ? findBadge(podium.find(entry => entry.position === 2)!.team) : undefined)}
+              thirdBadge={podium.find(entry => entry.position === 3)?.badge || (podium.find(entry => entry.position === 3)?.team ? findBadge(podium.find(entry => entry.position === 3)!.team) : undefined)}
               isUserTeam={isUserTeam}
             />
           </div>
