@@ -42,7 +42,8 @@ describe('Sul-Americana API adapter', () => {
 });
 
 
-  it('lê o cache legado da Sul-Americana preservando final e terceiro lugar', async () => {
+describe('Sul-Americana legacy cache strategy', () => {
+it('lê o cache legado da Sul-Americana preservando final e terceiro lugar', async () => {
     const legacy = {
       fases: {
         Final: {
@@ -63,12 +64,14 @@ describe('Sul-Americana API adapter', () => {
     });
 
     expect(requestedKeys).toEqual(['sulamericana']);
-    expect(payload?.fases.Final.matches).toHaveLength(2);
-    expect(payload?.fases.Final.matches[0]).toMatchObject({ team1: 'Time A', team2: 'Time B', matchNumber: 'FINAL' });
-    expect(payload?.fases.Final.matches[1]).toMatchObject({ team1: 'Time C', team2: 'Time D', matchNumber: '3º LUGAR' });
+    const finalMatches = (payload?.fases.Final as { matches: unknown[] } | undefined)?.matches ?? [];
+    expect(finalMatches).toHaveLength(2);
+    expect(finalMatches[0]).toMatchObject({ team1: 'Time A', team2: 'Time B', matchNumber: 'FINAL' });
+    expect(finalMatches[1]).toMatchObject({ team1: 'Time C', team2: 'Time D', matchNumber: '3º LUGAR' });
     expect(payload?.dados_externos.rows).toEqual(legacy.dados_externos.rows);
     expect(Object.keys(payload?.classificacao.grupos ?? {})).toEqual(['GRUPO A']);
   });
+});
 
 describe('Sul-Americana registry', () => {
   it('habilita cron/API na temporada 2026 mantendo persistência shadow', () => {
