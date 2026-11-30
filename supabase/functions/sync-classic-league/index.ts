@@ -278,7 +278,7 @@ Deno.serve(async (req) => {
         const previous = baselineSnapshot ? baseByTeam.get(String(point.cartola_team_id)) : 0;
         const total = accumulated - (previous ?? 0);
         if (!Number.isFinite(accumulated) || previous === undefined && baselineSnapshot ||
-            !Number.isFinite(total) || total < 0) {
+            !Number.isFinite(total)) {
           throw new Error(`Pontuação inválida para o time ${point.team_name}.`);
         }
         return {
@@ -324,15 +324,19 @@ Deno.serve(async (req) => {
 
     const { data: existing, error: existingError } = await admin
       .from('classic_league_round_snapshots')
-      .select('id,status,received_team_count,requested_at')
+      .select('id,status,received_team_count,requested_at,metadata')
       .eq('season_year', season)
       .eq('round_number', targetRound)
       .maybeSingle();
     if (existingError) throw new Error(`Falha ao consultar snapshot existente: ${existingError.message}`);
-    if (existing?.status === 'complete') {
+    const validationVersion = 'strict-round-delta-v1';
+    const reprocessingComplete = existing?.status === 'complete' &&
+      (existing.metadata as Record<string, unknown> | null)?.round_points_validation !== validationVersion;
+    if (existing?.status === 'complete' && !reprocessingComplete) {
       return json({
         ok: true, already_complete: true, season, round: targetRound,
         snapshot_id: existing.id, received_team_count: existing.received_team_count,
+        validation: validationVersion,
       });
     }
     if (existing?.status === 'in_progress') {
@@ -344,9 +348,11 @@ Deno.serve(async (req) => {
     }
 
     let snapshotId: string;
+    let preserveExistingPoints = reprocessingComplete;
     if (existing?.id) {
-      // Compare-and-set: apenas uma solicitação pode reivindicar um snapshot failed.
-      // A condição no status evita que duas tentativas concorrentes assumam o mesmo registro.
+      // Compare-and-set: apenas uma solicitação pode reivindicar um snapshot failed
+      // ou revalidar um snapshot complete legado. A condição no status evita concorrência.
+      const expectedStatus = reprocessingComplete ? 'complete' : 'failed';
       const { data: reclaimed, error: resetError } = await admin
         .from('classic_league_round_snapshots')
         .update({
@@ -355,10 +361,10 @@ Deno.serve(async (req) => {
           market_round: market!.rodada_atual, market_status: market!.status_mercado,
           expected_team_count: 60, received_team_count: 0,
           requested_at: new Date().toISOString(), completed_at: null, error_message: null,
-          metadata: { retried: true, requested_by: userId },
+          metadata: { retried: !reprocessingComplete, revalidating_legacy_snapshot: reprocessingComplete, requested_by: userId },
         })
         .eq('id', existing.id)
-        .eq('status', 'failed')
+        .eq('status', expectedStatus)
         .select('id')
         .maybeSingle();
       if (resetError) throw new Error(`Falha ao reiniciar snapshot: ${resetError.message}`);
@@ -366,13 +372,15 @@ Deno.serve(async (req) => {
         return json({ error: 'Outra solicitação já assumiu a recuperação deste snapshot. Consulte novamente.', snapshot_id: existing.id }, 409);
       }
       snapshotId = reclaimed.id;
-      const { error: deleteError } = await admin
-        .from('classic_league_team_round_points').delete().eq('snapshot_id', snapshotId);
-      if (deleteError) {
-        await admin.from('classic_league_round_snapshots').update({
-          status: 'failed', error_message: `Falha ao limpar pontos anteriores: ${deleteError.message}`,
-        }).eq('id', snapshotId).eq('status', 'in_progress');
-        throw new Error(`Falha ao limpar pontos de tentativa anterior: ${deleteError.message}`);
+      if (!preserveExistingPoints) {
+        const { error: deleteError } = await admin
+          .from('classic_league_team_round_points').delete().eq('snapshot_id', snapshotId);
+        if (deleteError) {
+          await admin.from('classic_league_round_snapshots').update({
+            status: 'failed', error_message: `Falha ao limpar pontos anteriores: ${deleteError.message}`,
+          }).eq('id', snapshotId).eq('status', 'in_progress');
+          throw new Error(`Falha ao limpar pontos de tentativa anterior: ${deleteError.message}`);
+        }
       }
     } else {
       const { data: created, error: createError } = await admin
@@ -396,9 +404,40 @@ Deno.serve(async (req) => {
     }
 
     try {
+      // Consulta a rodada atual e a imediatamente anterior diretamente na API.
+      // Isso também cobre rodadas sem snapshot-base armazenado e evita comparar
+      // com um snapshot histórico que possa estar desatualizado.
       const points = await inChunks(roster, MAX_CONCURRENCY, (team) => fetchTeam(team, targetRound));
       if (points.length !== 60 || new Set(points.map((p) => p.cartola_team_id)).size !== 60) {
         throw new Error(`Validação final falhou: recebidos ${points.length} registros.`);
+      }
+
+      if (targetRound > 1) {
+        const previousPoints = await inChunks(roster, MAX_CONCURRENCY, (team) => fetchTeam(team, targetRound - 1));
+        if (previousPoints.length !== 60 || new Set(previousPoints.map((p) => p.cartola_team_id)).size !== 60) {
+          throw new Error(`Validação da rodada anterior falhou: recebidos ${previousPoints.length} registros.`);
+        }
+        const previousByTeam = new Map(previousPoints.map((point) => [point.cartola_team_id, point.points_championship]));
+        const unchangedTeams = points.filter((point) =>
+          previousByTeam.get(point.cartola_team_id) === point.points_championship
+        );
+        if (previousByTeam.size !== 60 || unchangedTeams.length > 0) {
+          const sample = unchangedTeams.slice(0, 10).map((point) => `${point.team_name} (${point.cartola_team_id})`);
+          throw new Error(
+            `Snapshot rejeitado: ${unchangedTeams.length} de 60 times mantiveram exatamente o mesmo pontos_campeonato entre as rodadas ${targetRound - 1} e ${targetRound}. Nenhum limite de tolerância é aplicado. Times sem alteração: ${sample.join(', ')}${unchangedTeams.length > sample.length ? ', ...' : ''}.`,
+          );
+        }
+      } else if (points.some((point) => point.points_championship === 0)) {
+        throw new Error('Snapshot rejeitado: todos os times precisam ter pontuação diferente de zero na primeira rodada.');
+      }
+
+      // Em revalidação de snapshot complete legado, preserva os pontos antigos
+      // até que a nova captura passe pela validação estrita.
+      if (preserveExistingPoints) {
+        const { error: deleteOldError } = await admin
+          .from('classic_league_team_round_points').delete().eq('snapshot_id', snapshotId);
+        if (deleteOldError) throw new Error(`Falha ao substituir pontos do snapshot legado: ${deleteOldError.message}`);
+        preserveExistingPoints = false;
       }
 
       const { error: pointsError } = await admin
@@ -411,7 +450,11 @@ Deno.serve(async (req) => {
         .update({
           status: 'complete', received_team_count: points.length,
           completed_at: new Date().toISOString(), error_message: null,
-          metadata: { requested_by: userId, market_round: market!.rodada_atual, market_status: market!.status_mercado },
+          metadata: {
+            requested_by: userId, market_round: market!.rodada_atual, market_status: market!.status_mercado,
+            round_points_validation: validationVersion, validated_team_count: points.length,
+            comparison: targetRound > 1 ? 'cartola_api_previous_round' : 'round_one_nonzero',
+          },
         })
         .eq('id', snapshotId)
         .eq('status', 'in_progress')
@@ -427,9 +470,12 @@ Deno.serve(async (req) => {
       });
     } catch (error) {
       const message = String((error as Error)?.message ?? error).slice(0, 1000);
-      await admin.from('classic_league_team_round_points').delete().eq('snapshot_id', snapshotId);
+      if (!preserveExistingPoints) {
+        await admin.from('classic_league_team_round_points').delete().eq('snapshot_id', snapshotId);
+      }
       await admin.from('classic_league_round_snapshots').update({
-        status: 'failed', received_team_count: 0, completed_at: null, error_message: message,
+        status: 'failed', received_team_count: preserveExistingPoints ? 60 : 0,
+        completed_at: null, error_message: message,
       }).eq('id', snapshotId);
       throw error;
     }
