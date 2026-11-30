@@ -55,3 +55,30 @@ export function parseClassicLeagueRoster(data: unknown): ClassicLeagueRosterTeam
 
   return teams;
 }
+
+
+export type ClassicLeagueRoundPoints = {
+  cartola_team_id: string;
+  points_championship: number;
+};
+
+/**
+ * Returns team IDs whose accumulated championship points did not change
+ * between two consecutive rounds. Equality is exact; negative deltas remain valid.
+ */
+export function findUnchangedClassicLeagueTeams(
+  current: ClassicLeagueRoundPoints[],
+  previous: ClassicLeagueRoundPoints[],
+): string[] {
+  const previousByTeam = new Map(previous.map((point) => [
+    point.cartola_team_id,
+    point.points_championship,
+  ]));
+
+  return current
+    .filter((point) =>
+      previousByTeam.has(point.cartola_team_id) &&
+      previousByTeam.get(point.cartola_team_id) === point.points_championship
+    )
+    .map((point) => point.cartola_team_id);
+}
