@@ -418,13 +418,16 @@ Deno.serve(async (req) => {
           throw new Error(`Validação da rodada anterior falhou: recebidos ${previousPoints.length} registros.`);
         }
         const previousByTeam = new Map(previousPoints.map((point) => [point.cartola_team_id, point.points_championship]));
+        const missingPrevious = points.filter((point) => !previousByTeam.has(point.cartola_team_id));
         const unchangedTeams = points.filter((point) =>
+          previousByTeam.has(point.cartola_team_id) &&
           previousByTeam.get(point.cartola_team_id) === point.points_championship
         );
-        if (previousByTeam.size !== 60 || unchangedTeams.length > 0) {
-          const sample = unchangedTeams.slice(0, 10).map((point) => `${point.team_name} (${point.cartola_team_id})`);
+        if (previousByTeam.size !== 60 || missingPrevious.length > 0 || unchangedTeams.length > 0) {
+          const unchangedSample = unchangedTeams.slice(0, 10).map((point) => `${point.team_name} (${point.cartola_team_id})`);
+          const missingSample = missingPrevious.slice(0, 10).map((point) => `${point.team_name} (${point.cartola_team_id})`);
           throw new Error(
-            `Snapshot rejeitado: ${unchangedTeams.length} de 60 times mantiveram exatamente o mesmo pontos_campeonato entre as rodadas ${targetRound - 1} e ${targetRound}. Nenhum limite de tolerância é aplicado. Times sem alteração: ${sample.join(', ')}${unchangedTeams.length > sample.length ? ', ...' : ''}.`,
+            `Snapshot rejeitado: comparação inválida entre rodadas ${targetRound - 1} e ${targetRound}. ${unchangedTeams.length} times mantiveram exatamente o mesmo acumulado; ${missingPrevious.length} times não possuem correspondência na rodada anterior. Nenhum limite de tolerância é aplicado. Sem alteração: ${unchangedSample.join(', ') || 'nenhum'}${unchangedTeams.length > unchangedSample.length ? ', ...' : ''}. Sem correspondência: ${missingSample.join(', ') || 'nenhum'}${missingPrevious.length > missingSample.length ? ', ...' : ''}.`,
           );
         }
       } else if (points.some((point) => point.points_championship === 0)) {
