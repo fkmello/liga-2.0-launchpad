@@ -1,4 +1,5 @@
 import { useTournamentFinished } from '@/hooks/useTournamentFinished';
+import { buildTournamentPodium } from '@/utils/tournamentPodium';
 import { useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Trophy, Loader2, AlertCircle, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -450,6 +451,8 @@ const LibertadoresView = ({ isUserTeam: _isUserTeamProp, rodadaBase, statusMerca
       return <p className="text-center text-sm text-muted-foreground py-8">Nenhum confronto encontrado.</p>;
     }
 
+    const podium = buildTournamentPodium(knockoutData.matches);
+
     return (
       <div className="space-y-2">
         {knockoutData.rodadaInfo && (
@@ -483,13 +486,13 @@ const LibertadoresView = ({ isUserTeam: _isUserTeamProp, rodadaBase, statusMerca
         )}
 
         {/* Podium for Final */}
-        {finished && knockoutData.podium && knockoutData.podium.some(p => p.team) && (
+        {finished && podium && (
           <div className="mt-6 space-y-3">
             <div className="flex items-center justify-center gap-2 mb-2">
               <Trophy className="w-5 h-5 text-yellow-500" />
               <h3 className="text-sm font-bold text-foreground">Premiação</h3>
             </div>
-            {knockoutData.podium.map((entry) => {
+            {podium.map((entry) => {
               const isChamp = entry.position === 1;
               return (
                 <div key={entry.position}
