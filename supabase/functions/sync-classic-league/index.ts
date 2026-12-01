@@ -330,8 +330,11 @@ Deno.serve(async (req) => {
       .maybeSingle();
     if (existingError) throw new Error(`Falha ao consultar snapshot existente: ${existingError.message}`);
     const validationVersion = 'strict-round-delta-v1';
+    const existingMetadata = existing?.metadata as Record<string, unknown> | null;
     const reprocessingComplete = existing?.status === 'complete' &&
-      (existing.metadata as Record<string, unknown> | null)?.round_points_validation !== validationVersion;
+      existingMetadata?.round_points_validation !== validationVersion;
+    const retryingLegacyRevalidation = existing?.status === 'failed' &&
+      existingMetadata?.revalidating_legacy_snapshot === true;
     if (existing?.status === 'complete' && !reprocessingComplete) {
       return json({
         ok: true, already_complete: true, season, round: targetRound,
@@ -348,7 +351,7 @@ Deno.serve(async (req) => {
     }
 
     let snapshotId: string;
-    let preserveExistingPoints = reprocessingComplete;
+    let preserveExistingPoints = reprocessingComplete || retryingLegacyRevalidation;
     if (existing?.id) {
       // Compare-and-set: apenas uma solicitação pode reivindicar um snapshot failed
       // ou revalidar um snapshot complete legado. A condição no status evita concorrência.
