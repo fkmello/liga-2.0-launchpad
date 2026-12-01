@@ -197,7 +197,7 @@ Deno.serve(async (req) => {
         JULHO: 18, AGOSTO: 21, SETEMBRO: 25, OUTUBRO: 28, NOVEMBRO: 33,
       };
       let baselineRound: number | null = null;
-      let finalRound: number;
+      let finalRound = 0;
 
       if (period === 'ANUAL') {
         baselineRound = null;
@@ -388,7 +388,7 @@ Deno.serve(async (req) => {
         .insert({
           season_year: season, round_number: targetRound, source: 'cartola_api',
           source_endpoint: `${API}/time/id/{id}/${targetRound}`,
-          market_round: market.rodada_atual, market_status: market!.status_mercado,
+          market_round: market!.rodada_atual, market_status: market!.status_mercado,
           status: 'in_progress', expected_team_count: 60,
           received_team_count: 0, metadata: { requested_by: userId },
         })
@@ -467,7 +467,7 @@ Deno.serve(async (req) => {
 
       return json({
         ok: true, season, round: targetRound, market_round: market!.rodada_atual,
-        market_status: market.status_mercado, expected_team_count: 60,
+        market_status: market!.status_mercado, expected_team_count: 60,
         received_team_count: points.length, snapshot_id: snapshotId,
       });
     } catch (error) {
