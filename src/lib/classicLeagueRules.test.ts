@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   CLASSIC_LEAGUE_EXPECTED_TEAMS,
   findUnchangedClassicLeagueTeams,
+  formatClassicLeaguePoints,
+  resolveClassicLeagueMonthlyBaseline,
   parseClassicLeagueRoster,
   resolveClassicLeagueCompletedRound,
 } from '../../supabase/functions/_shared/classicLeagueRules';
@@ -101,5 +103,40 @@ describe('findUnchangedClassicLeagueTeams', () => {
     const current = [{ cartola_team_id: '1', points_championship: 100.0001 }];
 
     expect(findUnchangedClassicLeagueTeams(current, previous)).toEqual([]);
+  });
+});
+
+
+describe('resolveClassicLeagueMonthlyBaseline', () => {
+  const closed = [
+    { period_key: 'MAIO', final_round: 18 },
+    { period_key: 'OUTUBRO', final_round: 33 },
+  ];
+
+  it('uses the immediate previous month when it is closed', () => {
+    expect(resolveClassicLeagueMonthlyBaseline('NOVEMBRO', closed, [])).toBe(33);
+  });
+
+  it('skips an inactive month and uses the nearest earlier closed month', () => {
+    expect(resolveClassicLeagueMonthlyBaseline('JULHO', closed, ['JUNHO'])).toBe(18);
+  });
+
+  it('does not fall back to annual points while the previous month is still open', () => {
+    expect(resolveClassicLeagueMonthlyBaseline('DEZEMBRO', closed, [])).toBeNull();
+  });
+
+  it('starts the first active month at zero', () => {
+    expect(resolveClassicLeagueMonthlyBaseline('FEVEREIRO', [], [])).toBe(0);
+  });
+});
+
+describe('formatClassicLeaguePoints', () => {
+  it('corrects floating point noise at the cent boundary', () => {
+    expect(formatClassicLeaguePoints(1617.8749999999998)).toBe('1.617,88');
+  });
+
+  it('preserves negative values and normal cent rounding', () => {
+    expect(formatClassicLeaguePoints(-12.345)).toBe('-12,35');
+    expect(formatClassicLeaguePoints(12.344)).toBe('12,34');
   });
 });

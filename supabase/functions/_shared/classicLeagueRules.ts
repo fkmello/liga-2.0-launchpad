@@ -82,3 +82,45 @@ export function findUnchangedClassicLeagueTeams(
     )
     .map((point) => point.cartola_team_id);
 }
+
+
+export type ClassicLeagueClosedPeriod = {
+  period_key: string;
+  final_round: number | null;
+};
+
+/**
+ * Resolve a month's baseline from the nearest preceding month that is closed.
+ * Inactive months are skipped; an open preceding month blocks publication and
+ * must not fall back to the annual accumulated score.
+ */
+export function resolveClassicLeagueMonthlyBaseline(
+  period: string,
+  closedPeriods: ClassicLeagueClosedPeriod[],
+  disabledPeriods: string[],
+): number | null {
+  const months = [
+    'FEVEREIRO', 'MARCO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO',
+    'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO',
+  ];
+  const index = months.indexOf(period);
+  if (index < 0) return null;
+  if (index === 0) return 0;
+
+  const closedByKey = new Map(closedPeriods.map((item) => [item.period_key, item.final_round]));
+  const disabled = new Set(disabledPeriods);
+  for (let previousIndex = index - 1; previousIndex >= 0; previousIndex--) {
+    const previousMonth = months[previousIndex];
+    if (disabled.has(previousMonth)) continue;
+    const finalRound = closedByKey.get(previousMonth);
+    return typeof finalRound === 'number' ? finalRound : null;
+  }
+  return 0;
+}
+
+/** Cartola stores accumulated scores with four decimals; neutralize binary float noise before cents formatting. */
+export function formatClassicLeaguePoints(value: number): string {
+  const adjustment = value === 0 ? 0 : Math.sign(value) * 1e-9;
+  const rounded = Math.round((value + adjustment) * 100) / 100;
+  return rounded.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}

@@ -19,7 +19,7 @@ const parseNum = (v: string) => Number(String(v ?? '').replace(/\./g, '').replac
 const PERIODOS = [
   { label: 'Anual', value: 'ANUAL' },
   { label: '1º Turno', value: '1º TURNO' },
-  { label: '2º Turno', value: '2º TURNO' },
+  { label: '2º Turno', value: '2_TURNO' },
   { label: 'Mensal', value: 'MENSAL' },
 ];
 
@@ -48,7 +48,7 @@ const ClassicLeague = () => {
     if (MESES_LABELS.length === 0) return;
     const initial = currentMonthIdx >= 0 ? currentMonthIdx : 0;
     setMesIndex(initial);
-    const periodsToPrefetch = ['ANUAL', '1º TURNO', '2º TURNO', MESES_LABELS[initial]];
+    const periodsToPrefetch = ['ANUAL', '1º TURNO', '2_TURNO', MESES_LABELS[initial]];
     const unique = [...new Set(periodsToPrefetch)];
     unique.forEach(p => {
       queryClient.prefetchQuery({

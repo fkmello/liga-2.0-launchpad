@@ -1,6 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { fetchJsonWithRetry } from '../_shared/sync/http.ts';
-import { findUnchangedClassicLeagueTeams, parseClassicLeagueRoster, resolveClassicLeagueCompletedRound, type ClassicLeagueRosterTeam } from '../_shared/classicLeagueRules.ts';
+import { findUnchangedClassicLeagueTeams, formatClassicLeaguePoints, parseClassicLeagueRoster, resolveClassicLeagueCompletedRound, resolveClassicLeagueMonthlyBaseline, type ClassicLeagueRosterTeam } from '../_shared/classicLeagueRules.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -192,12 +192,9 @@ Deno.serve(async (req) => {
         return json({ error: 'Período não permitido para publicação automática.' }, 400);
       }
 
-      const monthlyBaseline: Record<string, number> = {
-        FEVEREIRO: 0, MARCO: 4, ABRIL: 8, MAIO: 13,
-        JULHO: 18, AGOSTO: 21, SETEMBRO: 25, OUTUBRO: 28, NOVEMBRO: 33,
-      };
       let baselineRound: number | null = null;
       let finalRound = 0;
+      let zeroUntilPreviousMonthCloses = false;
 
       if (period === 'ANUAL') {
         baselineRound = null;
@@ -207,16 +204,17 @@ Deno.serve(async (req) => {
       } else if (period === '2_TURNO') {
         baselineRound = 19;
       } else {
-        baselineRound = closedPeriod?.baseline_round ?? monthlyBaseline[period] ?? null;
-        if (period === 'DEZEMBRO' && baselineRound === null) {
-          const { data: november, error: novemberError } = await admin
-            .from('league_closed_periods')
-            .select('final_round')
-            .eq('season_year', season)
-            .eq('period_key', 'NOVEMBRO')
-            .maybeSingle();
-          if (novemberError) throw new Error(`Falha ao consultar fechamento de novembro: ${novemberError.message}`);
-          baselineRound = november?.final_round ?? null;
+        const monthKeys = ['FEVEREIRO', 'MARCO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
+        if (monthKeys.includes(period)) {
+          const [{ data: closedMonths, error: closedMonthsError }, { data: disabledMonths, error: disabledMonthsError }] = await Promise.all([
+            admin.from('league_closed_periods').select('period_key,final_round').eq('season_year', season),
+            admin.from('league_disabled_periods').select('period_key').eq('season_year', season),
+          ]);
+          if (closedMonthsError) throw new Error(`Falha ao consultar fechamentos mensais: ${closedMonthsError.message}`);
+          if (disabledMonthsError) throw new Error(`Falha ao consultar meses inativos: ${disabledMonthsError.message}`);
+          baselineRound = closedPeriod?.baseline_round ??
+            resolveClassicLeagueMonthlyBaseline(period, closedMonths ?? [], (disabledMonths ?? []).map((item) => item.period_key));
+          zeroUntilPreviousMonthCloses = baselineRound === null;
         }
       }
 
@@ -276,14 +274,14 @@ Deno.serve(async (req) => {
       const rankings = finalRows.map((point) => {
         const accumulated = Number(point.points_championship);
         const previous = baselineSnapshot ? baseByTeam.get(String(point.cartola_team_id)) : 0;
-        const total = accumulated - (previous ?? 0);
+        const total = zeroUntilPreviousMonthCloses ? 0 : accumulated - (previous ?? 0);
         if (!Number.isFinite(accumulated) || previous === undefined && baselineSnapshot ||
             !Number.isFinite(total)) {
           throw new Error(`Pontuação inválida para o time ${point.team_name}.`);
         }
         return {
           badge: point.badge_url ?? '',
-          total: total.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+          total: formatClassicLeaguePoints(total),
           position: '',
           teamName: point.team_name,
           sortPoints: total,
