@@ -364,7 +364,7 @@ Deno.serve(async (req) => {
           market_round: market!.rodada_atual, market_status: market!.status_mercado,
           expected_team_count: 60, received_team_count: 0,
           requested_at: new Date().toISOString(), completed_at: null, error_message: null,
-          metadata: { retried: !reprocessingComplete, revalidating_legacy_snapshot: reprocessingComplete, requested_by: userId },
+          metadata: { retried: !preserveExistingPoints, revalidating_legacy_snapshot: preserveExistingPoints, requested_by: userId },
         })
         .eq('id', existing.id)
         .eq('status', expectedStatus)
