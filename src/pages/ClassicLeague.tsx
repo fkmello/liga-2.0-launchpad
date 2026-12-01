@@ -19,7 +19,7 @@ const parseNum = (v: string) => Number(String(v ?? '').replace(/\./g, '').replac
 const PERIODOS = [
   { label: 'Anual', value: 'ANUAL' },
   { label: '1º Turno', value: '1º TURNO' },
-  { label: '2º Turno', value: '2º TURNO' },
+  { label: '2º Turno', value: '2_TURNO' },
   { label: 'Mensal', value: 'MENSAL' },
 ];
 
