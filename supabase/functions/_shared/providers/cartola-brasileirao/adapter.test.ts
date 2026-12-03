@@ -4,7 +4,7 @@ import { calculateStandings } from '../../standings/engine.ts';
 import { resolvePreset } from '../../standings/presets.ts';
 
 Deno.test('scope=rodada atualiza apenas a rodada-alvo e mantém todas as rodadas na classificação', () => {
-  const fases: Record<string, { matches: Array<Record<string, unknown>> }> = {};
+  const fases: Record<string, unknown> = {};
   const idByName = new Map<string, string>();
   const scores = new Map<string, number | null>();
 
