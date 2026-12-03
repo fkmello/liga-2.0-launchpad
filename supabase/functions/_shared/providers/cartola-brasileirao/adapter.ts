@@ -122,8 +122,8 @@ export function extractMatches(
     return formatScore(pontos);
   };
 
-  if (targetKey && prevFases[targetKey]) {
-    const fase = prevFases[targetKey];
+  if (targetKey && fases[targetKey]) {
+    const fase = fases[targetKey] as Record<string, any>;
     fases[targetKey] = {
       ...fase,
       matches: (fase.matches ?? []).map((m: any) => {
