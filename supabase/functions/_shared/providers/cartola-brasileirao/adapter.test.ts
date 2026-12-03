@@ -60,3 +60,28 @@ Deno.test('scope=rodada atualiza apenas a rodada-alvo e mantém todas as rodadas
     throw new Error('A classificação deve conter 20 times, cada um com 38 jogos disputados.');
   }
 });
+
+
+Deno.test('extractMatches também aceita fases que já são objetos', () => {
+  const ctx: AdapterContext = {
+    league: 'brasileirao_serie_a',
+    season: 2026,
+    scope: { kind: 'rodada', rodada: 1 },
+    fetchJson: async () => ({}),
+    previous: {
+      fases: {
+        rodada_1: {
+          matches: [
+            { team1: 'Time 1', team2: 'Time 11', score1: '2', score2: '1' },
+          ],
+        },
+      },
+      classificacao: { grupos: {} },
+      dados_externos: { rows: [] },
+    },
+  };
+  const result = extractMatches(ctx, null, new Map(), new Map());
+  if (result.matches.length !== 1 || result.matches[0].homeGoals !== 2) {
+    throw new Error('Fases já armazenadas como objetos devem continuar funcionando.');
+  }
+});
