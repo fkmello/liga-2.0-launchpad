@@ -46,10 +46,10 @@ Deno.test('scope=rodada atualiza apenas a rodada-alvo e mantém todas as rodadas
   if (result.matches.filter((match) => match.round === 'rodada_38').length !== 10) {
     throw new Error('A rodada 38 deve continuar representada por exatamente 10 partidas.');
   }
-  if (result.fases.rodada_38.matches[0].score1 !== '2,50') {
+  if ((result.fases.rodada_38 as { matches: Array<{ score1: unknown }> }).matches[0].score1 !== '2,50') {
     throw new Error('Os placares da rodada-alvo devem ser atualizados com a pontuação da API.');
   }
-  if (result.fases.rodada_1.matches[0].score1 !== '1') {
+  if ((result.fases.rodada_1 as { matches: Array<{ score1: unknown }> }).matches[0].score1 !== '1') {
     throw new Error('Os placares das rodadas anteriores devem permanecer preservados.');
   }
 });
