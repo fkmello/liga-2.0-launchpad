@@ -85,13 +85,34 @@ export function extractMatches(
   scores: Map<string, number | null>,
   idByName: Map<string, string>,
 ): { matches: MatchInput[]; fases: Record<string, unknown> } {
-  const prevFases = (ctx.previous?.fases ?? {}) as Record<string, any>;
+  const storedFases = (ctx.previous?.fases ?? {}) as Record<string, unknown>;
   const targetKey = targetRound !== null ? `rodada_${targetRound}` : null;
-  const fases: Record<string, unknown> = { ...prevFases };
+  const fases: Record<string, unknown> = {};
+
+  // O cache legado armazena cada fase como uma string JSON. Normalize todas
+  // antes de atualizar placares ou montar a classificação acumulada.
+  for (const [key, value] of Object.entries(storedFases)) {
+    let fase: unknown = value;
+    if (typeof fase === 'string') {
+      try {
+        fase = JSON.parse(fase);
+      } catch {
+        throw new Error(`Fase ${key} contém JSON inválido no cache do Brasileirão.`);
+      }
+    }
+    if (!fase || typeof fase !== 'object' || Array.isArray(fase)) {
+      throw new Error(`Fase ${key} possui formato inválido no cache do Brasileirão.`);
+    }
+    if (/^rodada_\\d+$/.test(key) && !Array.isArray((fase as any).matches)) {
+      throw new Error(`Fase ${key} não contém uma lista válida de partidas.`);
+    }
+    fases[key] = fase;
+  }
+
   const matches: MatchInput[] = [];
   // O escopo limita quais placares são atualizados, não quais partidas entram
   // no cálculo da classificação. A tabela precisa ser sempre acumulada.
-  const roundsForStandings = Object.keys(fases);
+  const roundsForStandings = Object.keys(fases).filter((key) => /^rodada_\\d+$/.test(key));
 
   const scoreFor = (team: unknown, previous: unknown): unknown => {
     const id = idByName.get(normalizeName(team));
