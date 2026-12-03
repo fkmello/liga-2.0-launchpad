@@ -55,12 +55,15 @@ Deno.test('scope=rodada atualiza apenas a rodada-alvo e mantém todas as rodadas
     throw new Error('Os placares das rodadas anteriores devem permanecer preservados.');
   }
 
-  if (typeof result.fases.rodada_1 !== 'object' || typeof result.fases.rodada_38 !== 'object') {\n    throw new Error('As fases serializadas devem ser normalizadas para objetos antes de serem salvas.');\n  }\n\n  const standings = calculateStandings(result.matches, resolvePreset('CBF')).geral;
+  if (typeof result.fases.rodada_1 !== 'object' || typeof result.fases.rodada_38 !== 'object') {
+    throw new Error('As fases serializadas devem ser normalizadas para objetos antes de serem salvas.');
+  }
+
+  const standings = calculateStandings(result.matches, resolvePreset('CBF')).geral;
   if (!standings || standings.length !== 20 || standings.some((team) => team.played !== 38)) {
     throw new Error('A classificação deve conter 20 times, cada um com 38 jogos disputados.');
   }
 });
-
 
 Deno.test('extractMatches também aceita fases que já são objetos', () => {
   const ctx: AdapterContext = {
