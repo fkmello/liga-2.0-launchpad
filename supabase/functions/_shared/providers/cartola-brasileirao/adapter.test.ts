@@ -9,7 +9,7 @@ Deno.test('scope=rodada atualiza apenas a rodada-alvo e mantém todas as rodadas
   const scores = new Map<string, number | null>();
 
   for (let team = 1; team <= 20; team++) {
-    idByName.set(`Time ${team}`, String(team));
+    idByName.set(`time${team}`, String(team));
     scores.set(String(team), 2.5);
   }
 
