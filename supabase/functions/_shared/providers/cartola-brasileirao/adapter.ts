@@ -79,7 +79,7 @@ function formatScore(pontos: number): string {
  * Confrontos vêm do baseline consolidado (fases.rodada_N.matches).
  * Os placares da rodada-alvo são substituídos pela pontuação real da API.
  */
-function extractMatches(
+export function extractMatches(
   ctx: AdapterContext,
   targetRound: number | null,
   scores: Map<string, number | null>,
@@ -89,8 +89,9 @@ function extractMatches(
   const targetKey = targetRound !== null ? `rodada_${targetRound}` : null;
   const fases: Record<string, unknown> = { ...prevFases };
   const matches: MatchInput[] = [];
-  const scoped =
-    ctx.scope.kind === 'rodada' ? [`rodada_${ctx.scope.rodada}`] : Object.keys(prevFases);
+  // O escopo limita quais placares são atualizados, não quais partidas entram
+  // no cálculo da classificação. A tabela precisa ser sempre acumulada.
+  const roundsForStandings = Object.keys(fases);
 
   const scoreFor = (team: unknown, previous: unknown): unknown => {
     const id = idByName.get(normalizeName(team));
@@ -113,7 +114,7 @@ function extractMatches(
     };
   }
 
-  for (const key of scoped) {
+  for (const key of roundsForStandings) {
     const fase = (fases as Record<string, any>)[key];
     for (const m of fase?.matches ?? []) {
       const home = m.team1 ?? m.home;
