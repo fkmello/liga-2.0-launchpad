@@ -1,5 +1,7 @@
 import { extractMatches } from './adapter.ts';
 import type { AdapterContext } from '../../tournament/types.ts';
+import { calculateStandings } from '../../standings/engine.ts';
+import { resolvePreset } from '../../standings/presets.ts';
 
 Deno.test('scope=rodada atualiza apenas a rodada-alvo e mantém todas as rodadas na classificação', () => {
   const fases: Record<string, { matches: Array<Record<string, unknown>> }> = {};
@@ -51,5 +53,10 @@ Deno.test('scope=rodada atualiza apenas a rodada-alvo e mantém todas as rodadas
   }
   if ((result.fases.rodada_1 as { matches: Array<{ score1: unknown }> }).matches[0].score1 !== '1') {
     throw new Error('Os placares das rodadas anteriores devem permanecer preservados.');
+  }
+
+  const standings = calculateStandings(result.matches, resolvePreset('CBF')).geral;
+  if (!standings || standings.length !== 20 || standings.some((team) => team.played !== 38)) {
+    throw new Error('A classificação deve conter 20 times, cada um com 38 jogos disputados.');
   }
 });
