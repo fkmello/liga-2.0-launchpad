@@ -14,7 +14,7 @@ Deno.test('scope=rodada atualiza apenas a rodada-alvo e mantém todas as rodadas
   }
 
   for (let round = 1; round <= 38; round++) {
-    const matches = [];
+    const matches: Array<Record<string, unknown>> = [];
     for (let game = 0; game < 10; game++) {
       const home = game + 1;
       const away = game + 11;
