@@ -10,6 +10,7 @@ import { Trophy, Loader2, AlertCircle } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useConfrontosCopa, useBaseDadosCopa } from '@/hooks/useGoogleSheets';
 import CupMatchCard from './CupMatchCard';
+import TournamentPodium from './TournamentPodium';
 import { buildTeamIdMap } from '@/utils/matchComparison';
 import { buildCartolaUrl } from '@/config/cartolaEndpoint';
 import { useUserTeamIds, buildIsUserTeamById } from '@/hooks/useUserTeamIds';
@@ -347,35 +348,19 @@ const CupRoundMatches = ({ isUserTeam: _isUserTeamProp, rodadaBase, statusMercad
             </p>
           )}
 
-          {/* Podium */}
+          {/* Pódio no mesmo padrão visual da Libertadores e Sul-Americana. */}
           {data.podium && data.podium.some(p => p.team) && (
-            <div className="mt-6 space-y-3">
-              <div className="flex items-center justify-center gap-2 mb-2">
-                <Trophy className="w-5 h-5 text-yellow-500" />
-                <h3 className="text-sm font-bold text-foreground">Premiação</h3>
-              </div>
-              {data.podium.map((entry) => {
-                const isChamp = entry.position === 1;
-                return (
-                  <div key={entry.position}
-                    className={`flex items-center gap-3 rounded-lg border p-3 ${isChamp ? 'bg-yellow-500/10 border-yellow-500/30' : 'bg-card border-border'}`}>
-                    <div className={`flex items-center justify-center w-8 h-8 rounded-full text-xs font-bold ${
-                      entry.position === 1 ? 'bg-yellow-500 text-yellow-950' :
-                      entry.position === 2 ? 'bg-gray-300 text-gray-800' : 'bg-amber-700 text-amber-100'
-                    }`}>
-                      {entry.position}º
-                    </div>
-                    {entry.badge && (
-                      <img src={entry.badge} alt={entry.team} className={`object-contain ${isChamp ? 'w-10 h-10' : 'w-8 h-8'}`}
-                        onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
-                    )}
-                    <span className={`font-semibold ${isChamp ? 'text-base text-foreground' : 'text-sm text-muted-foreground'}`}>
-                      {entry.team}
-                    </span>
-                    {isChamp && <Trophy className="w-4 h-4 text-yellow-500 ml-auto" />}
-                  </div>
-                );
-              })}
+            <div className="mt-6">
+              <TournamentPodium
+                title="PÓDIO COPA DO BRASIL"
+                champion={data.podium.find(entry => entry.position === 1)?.team}
+                runnerUp={data.podium.find(entry => entry.position === 2)?.team}
+                third={data.podium.find(entry => entry.position === 3)?.team}
+                championBadge={data.podium.find(entry => entry.position === 1)?.badge || undefined}
+                runnerUpBadge={data.podium.find(entry => entry.position === 2)?.badge || undefined}
+                thirdBadge={data.podium.find(entry => entry.position === 3)?.badge || undefined}
+                isUserTeam={isUserTeam}
+              />
             </div>
           )}
         </div>

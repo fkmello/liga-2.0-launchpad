@@ -1,7 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { listTournaments, resolveDefinition } from '../_shared/tournament/registry.ts';
 import { resolveStatusProvider } from '../_shared/tournament/statusProviders.ts';
-import { isMarketRoundSyncable } from '../_shared/tournament/roundEligibility.ts';
+import { isMarketRoundSyncable, isFinalRoundSyncEligible } from '../_shared/tournament/roundEligibility.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -191,10 +191,9 @@ Deno.serve(async (req) => {
       });
 
     // A rodada 38 é a última do Brasileirão; não existe rodada 39 para disparar
-    // a sincronização normal. A Copa do Brasil 2026 sincroniza a final após o
-    // encerramento do mercado e repete a consulta após o intervalo padrão.
-    if (league === 'copa_brasil' && season === 2026 &&
-        status === MARKET_FINISHED && round === 38) {
+    // a sincronização normal. Copa do Brasil e Séries A/B/C recebem duas
+    // consultas finais, separadas pelo intervalo padrão, após status 6.
+    if (isFinalRoundSyncEligible(league, season, status, round)) {
       if (state.current_round !== 38 || !state.market_opened_at) {
         await patchState(db, state.id, {
           market_status: status,
