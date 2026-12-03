@@ -31,6 +31,8 @@ jobs:
           deno-version: v2.x
       - name: Test Brasileirão scoped synchronization
         run: deno test supabase/functions/_shared/providers/cartola-brasileirao/adapter.test.ts
+      - name: Test tournament dispatcher league filter
+        run: deno test supabase/functions/tournament-cron-dispatcher/selection.test.ts
       - name: Type-check classic league Edge Function
         run: deno check supabase/functions/sync-classic-league/index.ts
 

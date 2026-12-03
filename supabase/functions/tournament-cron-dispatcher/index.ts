@@ -2,6 +2,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { listTournaments, resolveDefinition } from '../_shared/tournament/registry.ts';
 import { resolveStatusProvider } from '../_shared/tournament/statusProviders.ts';
 import { isMarketRoundSyncable, isFinalRoundSyncEligible } from '../_shared/tournament/roundEligibility.ts';
+import { resolveDispatcherLeagueSelection } from './selection.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -121,12 +122,18 @@ Deno.serve(async (req) => {
   }
   if (!cronSecret) return json({ error: 'Secret de sincronização ausente' }, 500);
 
+  // O filtro é opcional e só permite reprocessamento isolado das Séries A/B/C.
+  // A validação ocorre após autenticação; chamadas sem filtro preservam o cron normal.
+  const selection = resolveDispatcherLeagueSelection(new URL(req.url).searchParams.get('leagues'));
+  if (selection.error) return json({ error: selection.error }, 400);
+
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
   const db = createClient(supabaseUrl, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
   const results: Record<string, unknown>[] = [];
 
-  for (const league of listTournaments()) {
+  const leaguesToProcess = selection.leagues ?? listTournaments();
+  for (const league of leaguesToProcess) {
     const { def, season } = resolveDefinition(league);
     if (!def.cron?.enabled) continue;
 
@@ -408,6 +415,8 @@ Deno.serve(async (req) => {
     push('SKIP_DONE');
   }
 
+  // Em execução filtrada, não processa Liga Clássica nem consulta providers adicionais.
+  if (selection.leagues === null) {
   // Liga Clássica: captura a última rodada concluída e publica somente períodos abertos.
   // A autenticação usa o mesmo segredo interno do dispatcher; nenhum JWT de usuário é reutilizado.
   try {
@@ -497,6 +506,7 @@ Deno.serve(async (req) => {
       decision: 'CLASSIC_LEAGUE_PROVIDER_ERROR',
       error: summarizeError(e),
     });
+  }
   }
 
   console.log('[cron-dispatcher]', JSON.stringify({ at: new Date().toISOString(), results }));
