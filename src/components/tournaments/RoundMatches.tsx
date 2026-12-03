@@ -1,11 +1,12 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Trophy, Loader2, AlertCircle } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Trophy, Loader2, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useConfrontos, useDadosExternos } from '@/hooks/useGoogleSheets';
 import { usePartialScores } from '@/hooks/usePartialScores';
 import MatchCard from './MatchCard';
 import { canCompare, buildTeamIdMap } from '@/utils/matchComparison';
+import { getInitialRound } from '@/utils/roundNavigation';
 
 interface RoundMatchesProps {
   league?: string;
@@ -18,13 +19,13 @@ interface RoundMatchesProps {
 
 const RoundMatches = ({ league = 'serie_a', isUserTeam, rodadaAtual, rodadaBase, statusMercado, slug }: RoundMatchesProps) => {
   const navigate = useNavigate();
-  const [rodada, setRodada] = useState(() => rodadaAtual ?? 1);
+  const [rodada, setRodada] = useState(() => getInitialRound(rodadaAtual, statusMercado));
 
   useEffect(() => {
-    if (rodadaAtual) {
-      setRodada(rodadaAtual);
+    if (rodadaAtual != null || statusMercado === 6) {
+      setRodada(getInitialRound(rodadaAtual, statusMercado));
     }
-  }, [rodadaAtual]);
+  }, [rodadaAtual, statusMercado]);
 
   const { data: confrontosData, isLoading, error } = useConfrontos(rodada, league);
   const { data: dadosExternos } = useDadosExternos(league);
@@ -65,8 +66,10 @@ const RoundMatches = ({ league = 'serie_a', isUserTeam, rodadaAtual, rodadaBase,
     resolvedLeague,
   );
 
+  const handleFirst = () => setRodada(1);
   const handlePrev = () => setRodada(r => Math.max(1, r - 1));
   const handleNext = () => setRodada(r => Math.min(38, r + 1));
+  const handleLast = () => setRodada(38);
 
   const handleMatchClick = (id1: string, id2: string) => {
     const params = new URLSearchParams({
@@ -84,18 +87,28 @@ const RoundMatches = ({ league = 'serie_a', isUserTeam, rodadaAtual, rodadaBase,
     <div className="space-y-4">
       {/* Round selector */}
       <div className="flex items-center justify-between">
-        <Button variant="ghost" size="icon" onClick={handlePrev} disabled={rodada <= 1} className="text-muted-foreground hover:text-foreground">
-          <ChevronLeft className="w-5 h-5" />
-        </Button>
+        <div className="flex items-center gap-0.5">
+          <Button variant="ghost" size="icon" onClick={handleFirst} disabled={rodada <= 1} aria-label="Ir para a primeira rodada" title="Primeira rodada" className="text-muted-foreground hover:text-foreground">
+            <ChevronsLeft className="w-4 h-4" />
+          </Button>
+          <Button variant="ghost" size="icon" onClick={handlePrev} disabled={rodada <= 1} aria-label="Rodada anterior" title="Rodada anterior" className="text-muted-foreground hover:text-foreground">
+            <ChevronLeft className="w-5 h-5" />
+          </Button>
+        </div>
         <div className="flex items-center gap-2">
           <Trophy className="w-4 h-4 text-primary" />
           <span className="text-sm font-semibold text-foreground">
             Rodada {rodada.toString().padStart(2, '0')}
           </span>
         </div>
-        <Button variant="ghost" size="icon" onClick={handleNext} disabled={rodada >= 38} className="text-muted-foreground hover:text-foreground">
-          <ChevronRight className="w-5 h-5" />
-        </Button>
+        <div className="flex items-center gap-0.5">
+          <Button variant="ghost" size="icon" onClick={handleNext} disabled={rodada >= 38} aria-label="Próxima rodada" title="Próxima rodada" className="text-muted-foreground hover:text-foreground">
+            <ChevronRight className="w-5 h-5" />
+          </Button>
+          <Button variant="ghost" size="icon" onClick={handleLast} disabled={rodada >= 38} aria-label="Ir para a última rodada" title="Última rodada" className="text-muted-foreground hover:text-foreground">
+            <ChevronsRight className="w-4 h-4" />
+          </Button>
+        </div>
       </div>
 
       {/* Tournament title */}
