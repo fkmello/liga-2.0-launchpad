@@ -1,7 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { listTournaments, resolveDefinition } from '../_shared/tournament/registry.ts';
 import { resolveStatusProvider } from '../_shared/tournament/statusProviders.ts';
-import { isMarketRoundSyncable } from '../_shared/tournament/roundEligibility.ts';
+import { isMarketRoundSyncable, isFinalRoundSyncEligible } from '../_shared/tournament/roundEligibility.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -191,25 +191,24 @@ Deno.serve(async (req) => {
       });
 
     // A rodada 38 é a última do Brasileirão; não existe rodada 39 para disparar
-    // a sincronização normal. A Copa do Brasil 2026 sincroniza a final após o
-    // encerramento do mercado e repete a consulta após o intervalo padrão.
-    if (league === 'copa_brasil' && season === 2026 &&
-        status === MARKET_FINISHED && round === 38) {
-      if (state.current_round !== 38 || !state.market_opened_at) {
+    // a sincronização normal. Copa do Brasil e Séries A/B/C recebem duas
+    // consultas finais, separadas pelo intervalo padrão, após status 6.
+    if (isFinalRoundSyncEligible(league, season, status, round)) {
+      if (!['FINAL_PENDING', 'FINAL_SYNC_1', 'FINAL_SYNC_2'].includes(state.last_sync_phase)) {
         await patchState(db, state.id, {
           market_status: status,
           current_round: 38,
           market_opened_at: new Date().toISOString(),
           first_sync_at: null,
           second_sync_done: false,
-          last_sync_phase: 'NONE',
+          last_sync_phase: 'FINAL_PENDING',
           last_sync_status: 'SKIPPED',
         });
         push('MARKET_OPENED', { target_round: 38, reason: 'FINAL_ROUND_SYNC_WINDOW' });
         continue;
       }
 
-      if (!state.first_sync_at) {
+      if (!state.first_sync_at || state.last_sync_phase === 'FINAL_PENDING') {
         const elapsed = minutesSince(state.market_opened_at) ?? 0;
         if (elapsed < firstDelay) {
           await patchState(db, state.id, { market_status: status, last_sync_status: 'SKIPPED' });
@@ -221,7 +220,7 @@ Deno.serve(async (req) => {
           await patchState(db, state.id, {
             market_status: status, current_round: 38, synced_round: 38,
             first_sync_at: new Date().toISOString(), second_sync_done: false,
-            last_sync_phase: 'SYNC_1', last_sync_status: 'SUCCESS',
+            last_sync_phase: 'FINAL_SYNC_1', last_sync_status: 'SUCCESS',
             last_error: null, last_error_at: null,
           });
           push('SYNC_1', {
@@ -229,7 +228,7 @@ Deno.serve(async (req) => {
             persisted: syncResult.persisted === true, changed: syncResult.changed === true,
             sync_hash: typeof syncResult.hash === 'string' ? syncResult.hash : null,
             records_processed: typeof syncResult.records_processed === 'number' ? syncResult.records_processed : null,
-            last_sync_status: 'SUCCESS', last_sync_phase: 'SYNC_1',
+            last_sync_status: 'SUCCESS', last_sync_phase: 'FINAL_SYNC_1',
           });
         } catch (e) {
           await fail('SYNC_ERROR', e);
@@ -238,12 +237,12 @@ Deno.serve(async (req) => {
       }
 
       const sinceFirst = minutesSince(state.first_sync_at);
-      if (!state.second_sync_done && sinceFirst !== null && sinceFirst >= secondDelay) {
+      if (state.last_sync_phase === 'FINAL_SYNC_1' && !state.second_sync_done && sinceFirst !== null && sinceFirst >= secondDelay) {
         try {
           const syncResult = await callSync(supabaseUrl, cronSecret, league, season, 38);
           await patchState(db, state.id, {
             market_status: status, current_round: 38, synced_round: 38,
-            second_sync_done: true, last_sync_phase: 'SYNC_2',
+            second_sync_done: true, last_sync_phase: 'FINAL_SYNC_2',
             last_sync_status: 'SUCCESS', last_error: null, last_error_at: null,
           });
           push('SYNC_2', {
@@ -251,7 +250,7 @@ Deno.serve(async (req) => {
             persisted: syncResult.persisted === true, changed: syncResult.changed === true,
             sync_hash: typeof syncResult.hash === 'string' ? syncResult.hash : null,
             records_processed: typeof syncResult.records_processed === 'number' ? syncResult.records_processed : null,
-            last_sync_status: 'SUCCESS', last_sync_phase: 'SYNC_2',
+            last_sync_status: 'SUCCESS', last_sync_phase: 'FINAL_SYNC_2',
           });
         } catch (e) {
           await fail('SYNC_ERROR', e);

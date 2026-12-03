@@ -3,6 +3,7 @@ import { shadowKey, isShadowKey } from '../../supabase/functions/_shared/cache/s
 import { resolveCompareStatus } from '../../supabase/functions/_shared/cache/compareStatus.ts';
 import { readLegacyTournament } from '../../supabase/functions/_shared/cache/legacy/reader.ts';
 import { buildCoverageReport } from '../../supabase/functions/_shared/sync/validation/coverage.ts';
+import { assertFinalRoundScoresComplete } from '../../supabase/functions/_shared/providers/cartola-brasileirao/adapter.ts';
 import {
   listTournaments,
   resolveDefinition,
@@ -121,5 +122,33 @@ describe('coverage', () => {
     expect(cov.missing_matches).toHaveLength(1);
     expect(cov.standings_expected).toBe(2);
     expect(cov.standings_generated).toBe(0);
+  });
+});
+
+describe('Brasileirão — integridade da rodada final', () => {
+  const ids = Array.from({ length: 20 }, (_, index) => String(index + 1));
+  const completeScores = new Map(ids.map((id, index) => [id, index - 5]));
+
+  it('aceita a rodada 38 quando os 20 times têm pontuação confirmada', () => {
+    expect(() => assertFinalRoundScoresComplete(
+      'cartola_brasileirao_serie_a_v1', 2026, 6, 38, ids, completeScores,
+    )).not.toThrow();
+  });
+
+  it('bloqueia a persistência se qualquer time não tiver pontuação confirmada', () => {
+    const incomplete = new Map(completeScores);
+    incomplete.set('20', null);
+    expect(() => assertFinalRoundScoresComplete(
+      'cartola_brasileirao_serie_b_v1', 2026, 6, 38, ids, incomplete,
+    )).toThrow(/Rodada 38 incompleta/);
+  });
+
+  it('não aplica a trava de encerramento às outras rodadas ou torneios', () => {
+    expect(() => assertFinalRoundScoresComplete(
+      'cartola_brasileirao_serie_c_v1', 2026, 1, 37, ids, new Map(),
+    )).not.toThrow();
+    expect(() => assertFinalRoundScoresComplete(
+      'cartola_brasileirao_libertadores_v1', 2026, 6, 38, ids, new Map(),
+    )).not.toThrow();
   });
 });

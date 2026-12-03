@@ -14,3 +14,21 @@ export function isMarketRoundSyncable(
   if (!Number.isInteger(currentMarketRound) || currentMarketRound <= 1) return false;
   return syncableTargetRounds.includes(currentMarketRound - 1);
 }
+
+/**
+ * A rodada 38 é final: não haverá abertura de uma rodada 39 para disparar o
+ * fluxo normal. Só estes torneios da temporada 2026 usam a janela de captura.
+ */
+export function isFinalRoundSyncEligible(
+  league: string,
+  season: number,
+  marketStatus: number,
+  currentRound: number,
+): boolean {
+  return season === 2026 && marketStatus === 6 && currentRound === 38 && [
+    'copa_brasil',
+    'brasileirao_serie_a',
+    'brasileirao_serie_b',
+    'brasileirao_serie_c',
+  ].includes(league);
+}

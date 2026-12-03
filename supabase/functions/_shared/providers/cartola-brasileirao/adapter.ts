@@ -134,6 +134,34 @@ function extractMatches(
   return { matches, fases };
 }
 
+/**
+ * Na rodada final de 2026, não aceitamos sincronização parcial das Séries A/B/C.
+ * Um time sem pontuação confirmada faria o adapter preservar o placar vazio do
+ * baseline e poderia publicar uma classificação incompleta.
+ */
+export function assertFinalRoundScoresComplete(
+  adapterId: string,
+  season: number,
+  marketStatus: number | null,
+  targetRound: number | null,
+  ids: string[],
+  scores: Map<string, number | null>,
+): void {
+  const isBrasileiraoSeries = [
+    'cartola_brasileirao_serie_a_v1',
+    'cartola_brasileirao_serie_b_v1',
+    'cartola_brasileirao_serie_c_v1',
+  ].includes(adapterId);
+  if (!isBrasileiraoSeries || season !== 2026 || marketStatus !== 6 || targetRound !== 38) return;
+  if (ids.length !== 20) {
+    throw new Error(`Rodada 38 exige 20 times cadastrados; encontrados: ${ids.length}.`);
+  }
+  const missing = ids.filter((teamId) => scores.get(teamId) === undefined || scores.get(teamId) === null);
+  if (missing.length) {
+    throw new Error(`Rodada 38 incompleta: API Cartola não confirmou pontuação para ${missing.length} time(s): ${missing.join(', ')}.`);
+  }
+}
+
 export function createCartolaBrasileiraoAdapter(
   id: string,
 ): TournamentAdapter<BrasileiraoRaw> {
@@ -158,6 +186,8 @@ export function createCartolaBrasileiraoAdapter(
       ids.length && targetRound !== null && targetRound > 0
         ? await fetchTeamsRoundScores(ids, targetRound)
         : new Map<string, number | null>();
+
+    assertFinalRoundScoresComplete(id, ctx.season, status_mercado, targetRound, ids, scores);
 
     const { matches, fases } = extractMatches(ctx, targetRound, scores, buildIdByName(ctx));
     return { teams, matches, fases };
