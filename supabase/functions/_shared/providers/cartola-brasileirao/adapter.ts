@@ -103,7 +103,7 @@ export function extractMatches(
     if (!fase || typeof fase !== 'object' || Array.isArray(fase)) {
       throw new Error(`Fase ${key} possui formato inválido no cache do Brasileirão.`);
     }
-    if (/^rodada_\\d+$/.test(key) && !Array.isArray((fase as any).matches)) {
+    if (/^rodada_\d+$/.test(key) && !Array.isArray((fase as any).matches)) {
       throw new Error(`Fase ${key} não contém uma lista válida de partidas.`);
     }
     fases[key] = fase;
@@ -112,7 +112,7 @@ export function extractMatches(
   const matches: MatchInput[] = [];
   // O escopo limita quais placares são atualizados, não quais partidas entram
   // no cálculo da classificação. A tabela precisa ser sempre acumulada.
-  const roundsForStandings = Object.keys(fases).filter((key) => /^rodada_\\d+$/.test(key));
+  const roundsForStandings = Object.keys(fases).filter((key) => /^rodada_\d+$/.test(key));
 
   const scoreFor = (team: unknown, previous: unknown): unknown => {
     const id = idByName.get(normalizeName(team));
