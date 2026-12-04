@@ -97,7 +97,7 @@ const AdminSeasonHistory = () => {
           name: item.name,
           source_provider: item.sourceProvider,
           source_format: item.sourceFormat,
-          // Classificações auxiliares e torneios sem decisão completa permanecem pendentes.
+          // Só registra como concluído quando o pódio da fonte estiver confirmado.
           status: notPlayedTournaments.includes(item.slug) ? 'not_played' : item.status === 'complete' ? 'complete' : 'pending',
           champion_name: champion?.teamName ?? null,
           champion_badge_url: champion?.badgeUrl ?? null,
