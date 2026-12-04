@@ -3,7 +3,6 @@ name: Test and build
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, edited]
   push:
     branches: [feat/copa-brasil-shadow-sync, feature/season-history-2027-foundation]
 
