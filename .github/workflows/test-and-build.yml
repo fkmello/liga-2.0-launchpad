@@ -69,4 +69,6 @@ jobs:
       - name: Test historical competition records foundation
         env:
           PGPASSWORD: postgres
-        run: psql -h localhost -U postgres -d season_history_test -v ON_ERROR_STOP=1 -f supabase/tests/historical_league_records_foundation.sql
+        run: |
+          createdb -h localhost -U postgres historical_records_test
+          psql -h localhost -U postgres -d historical_records_test -v ON_ERROR_STOP=1 -f supabase/tests/historical_league_records_foundation.sql
