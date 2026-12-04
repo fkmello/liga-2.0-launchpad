@@ -28,6 +28,8 @@ DECLARE
   v_solo_competition uuid;
   v_team_id uuid;
   v_team_record_id uuid;
+  v_other_team_id uuid;
+  v_other_team_record_id uuid;
   v_technician_id uuid;
 BEGIN
   INSERT INTO public.season_archives (league, season, status, summary, archived_at, archive_type)
@@ -75,10 +77,24 @@ BEGIN
   INSERT INTO public.teams (cartola_team_id) VALUES ('10001') RETURNING id INTO v_team_id;
   INSERT INTO public.technicians (display_name) VALUES ('Nome repetido') RETURNING id INTO v_technician_id;
   INSERT INTO public.technicians (display_name) VALUES ('Nome repetido');
+  INSERT INTO public.technicians (display_name, identity_key)
+  VALUES ('Técnico com identidade confirmada', 'confirmed:technician:one');
+
+  BEGIN
+    INSERT INTO public.technicians (display_name, identity_key)
+    VALUES ('Outro rótulo', 'confirmed:technician:one');
+    RAISE EXCEPTION 'FAIL: duplicate technician identity_key was accepted';
+  EXCEPTION WHEN unique_violation THEN NULL;
+  END;
 
   INSERT INTO public.season_team_records (archive_id, team_id, original_team_name)
   VALUES (v_archive_id, v_team_id, 'Nome original da equipe 2020')
   RETURNING id INTO v_team_record_id;
+
+  INSERT INTO public.teams (cartola_team_id) VALUES ('10002') RETURNING id INTO v_other_team_id;
+  INSERT INTO public.season_team_records (archive_id, team_id, original_team_name)
+  VALUES (v_archive_id, v_other_team_id, 'Outra equipe 2020')
+  RETURNING id INTO v_other_team_record_id;
 
   INSERT INTO public.season_competition_entries
     (archive_id, competition_id, season_team_record_id, technician_id, position,
@@ -103,11 +119,26 @@ BEGIN
     (v_archive_id, v_solo_competition, v_team_record_id, v_technician_id, 1,
      'Nome da equipe na Supercopa', 'Nome original do técnico');
 
-  -- Null Cartola IDs are allowed and remain separate identities.
-  INSERT INTO public.teams (cartola_team_id) VALUES (NULL), (NULL);
+  -- Null Cartola IDs are allowed; stable source keys make those records idempotent.
+  INSERT INTO public.teams (cartola_team_id, source_key)
+  VALUES (NULL, 'missing:2019:libertadores:1'), (NULL, 'missing:2019:europa-league:1');
   IF (SELECT count(*) FROM public.teams WHERE cartola_team_id IS NULL) <> 2 THEN
     RAISE EXCEPTION 'FAIL: teams without Cartola IDs were merged';
   END IF;
+
+  BEGIN
+    INSERT INTO public.teams (cartola_team_id, source_key)
+    VALUES (NULL, 'missing:2019:libertadores:1');
+    RAISE EXCEPTION 'FAIL: duplicate team source_key was accepted';
+  EXCEPTION WHEN unique_violation THEN NULL;
+  END;
+
+  BEGIN
+    INSERT INTO public.teams (cartola_team_id, source_key)
+    VALUES ('10003', 'should-not-coexist-with-cartola-id');
+    RAISE EXCEPTION 'FAIL: team accepted both Cartola ID and source_key';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
 
   -- A different edition of the same slug is allowed; repeating the same edition is not.
   BEGIN
@@ -133,6 +164,17 @@ BEGIN
     VALUES (v_archive_id, v_competition_1, v_team_record_id, 2,
       'Nome repetido', 'Técnico repetido');
     RAISE EXCEPTION 'FAIL: duplicate team entry was accepted';
+  EXCEPTION WHEN unique_violation THEN NULL;
+  END;
+
+  -- A competition cannot award the same position to two different teams.
+  BEGIN
+    INSERT INTO public.season_competition_entries
+      (archive_id, competition_id, season_team_record_id, position,
+       original_team_name, original_technician_name)
+    VALUES (v_archive_id, v_competition_1, v_other_team_record_id, 1,
+      'Outra equipe', 'Outro técnico');
+    RAISE EXCEPTION 'FAIL: duplicate competition position was accepted';
   EXCEPTION WHEN unique_violation THEN NULL;
   END;
 
