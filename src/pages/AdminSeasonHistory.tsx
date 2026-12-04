@@ -291,7 +291,7 @@ const AdminSeasonHistory = () => {
                     <div className="flex items-center justify-between gap-3">
                       <CardTitle className="text-base">{tournament.name}</CardTitle>
                       <Badge variant={tournament.status === 'complete' ? 'default' : 'secondary'}>
-                        {tournament.enabled === false && tournament.finished === false ? 'Confirmar se disputado' : tournament.finished && tournament.status !== 'complete' && tournament.kind === 'knockout' ? 'Finalizado — dados incompletos' : tournament.kind === 'standings' ? (tournament.standingsCount > 0 ? 'Classificação disponível' : 'Pendente') : tournament.status === 'complete' ? 'Pódio identificado' : tournament.status === 'pending' ? 'Pendente' : 'Sem cache'}
+                        {tournament.enabled === false && tournament.finished === false ? 'Confirmar se disputado' : tournament.finished && tournament.status !== 'complete' && tournament.kind === 'knockout' ? 'Finalizado — dados incompletos' : tournament.kind === 'standings' ? (tournament.podium.length === 3 ? 'Pódio identificado' : tournament.standingsCount > 0 ? 'Classificação disponível' : 'Pendente') : tournament.status === 'complete' ? 'Pódio identificado' : tournament.status === 'pending' ? 'Pendente' : 'Sem cache'}
                       </Badge>
                     </div>
                     <p className="text-xs text-muted-foreground">
