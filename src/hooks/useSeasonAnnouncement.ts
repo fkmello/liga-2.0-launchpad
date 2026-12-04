@@ -24,7 +24,7 @@ export function useSeasonAnnouncement(enabled: boolean) {
       return rows?.[0] ?? null;
     },
     enabled,
-    staleTime: Infinity,
+    staleTime: 0,
     retry: 2,
   });
 }
