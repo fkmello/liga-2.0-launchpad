@@ -27,7 +27,7 @@ const MESES_ALL = MESES.map(m => m.label);
 
 const ClassicLeague = () => {
   const navigate = useNavigate();
-  const { league, clearLeague } = useAppLeague();
+  const { league, clearLeague, switcherEnabled } = useAppLeague();
   const queryClient = useQueryClient();
   const [periodoTab, setPeriodoTab] = useState('ANUAL');
   const { isPeriodDisabled } = useLeagueDisabledPeriods();
@@ -92,7 +92,7 @@ const ClassicLeague = () => {
           <p className="text-base font-semibold text-foreground">
             Ranking disponível apenas para o Brasileirão
           </p>
-          <Button
+          {switcherEnabled && <Button
             variant="outline"
             onClick={() => {
               clearLeague();
@@ -101,7 +101,7 @@ const ClassicLeague = () => {
           >
             <ArrowRightLeft className="w-4 h-4 mr-2" />
             Trocar competição
-          </Button>
+          </Button>}
         </div>
       </AppLayout>
     );

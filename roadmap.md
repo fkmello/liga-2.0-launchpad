@@ -1,5 +1,13 @@
 # Roadmap
 
+## Outras Competições
+- [x] Salvar controles independentes, inicialmente desligados
+- [x] Adicionar tela Admin e aplicar controle aos pontos de troca
+- [x] Listar Mundial de Clubes bloqueado até sua preparação
+- [x] Validar regras, testes isolados e compilação (158 testes aprovados)
+- [ ] Conferir Admin, seleção, Dashboard e Perfil com sessão real — indisponível neste Supabase externo
+
+
 - [x] Registrar a Série B com adapter próprio e cron desativado
 - [x] Preparar a flag da Série B desligada e manter o frontend no legado
 - [x] Adicionar testes isolados de registry, adapter, Shadow e leitura frontend

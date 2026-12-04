@@ -171,7 +171,7 @@ const AdminLeague = () => {
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                  <AlertDialogAction onClick={runClassicLeagueSync}>
+                  <AlertDialogAction onClick={() => void runClassicLeagueSync()}>
                     Confirmar teste
                   </AlertDialogAction>
                 </AlertDialogFooter>

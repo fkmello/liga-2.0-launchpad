@@ -1,6 +1,8 @@
 import { useCallback, useState } from 'react';
 import AppLayout from '@/components/layout/AppLayout';
 import { supabase } from '@/integrations/supabase/client';
+import type { PostgrestSingleResponse } from '@supabase/supabase-js';
+import type { Json } from '@/integrations/supabase/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -142,7 +144,11 @@ const AdminSeasonHistory = () => {
 
     setArchiving(true);
     try {
-      const { data, error } = await supabase.rpc('archive_season_history', {
+      // This existing RPC is not present in the generated schema types.
+      const archiveRpc = supabase.rpc.bind(supabase) as unknown as (
+        name: 'archive_season_history', args: { p_payload: Json },
+      ) => PromiseLike<PostgrestSingleResponse<Json>>;
+      const { data, error } = await archiveRpc('archive_season_history', {
         p_payload: {
           league: 'liga-jacarandas',
           season: preview.season,

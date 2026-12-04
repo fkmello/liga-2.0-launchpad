@@ -49,6 +49,7 @@ describe('Copa do Brasil 2026 final progression', () => {
       { team1: 'Time B', team2: 'Time C', matchNumber: '3º LUGAR', scoreIda1: '88,00', scoreIda2: '80,00', scoreVolta1: '', scoreVolta2: '' },
     ];
     const next = resolveCopaBrasil2026Final(phases, teams);
+    if (!Array.isArray(next.Final.podium)) throw new Error('Pódio ausente');
     expect(next.Final.podium.map((entry: any) => [entry.position, entry.team])).toEqual([
       [1, 'Time A'], [2, 'Time D'], [3, 'Time B'],
     ]);
@@ -73,6 +74,7 @@ describe('Copa do Brasil 2026 final progression', () => {
       { team1: 'Time B', team2: 'Time C', matchNumber: '3º LUGAR', scoreIda1: '88,00', scoreIda2: '80,00' },
     ];
     const next = resolveCopaBrasil2026Final(phases, teams);
+    if (!Array.isArray(next.Final.podium)) throw new Error('Pódio ausente');
     expect(next.Final.podium.map((entry: any) => [entry.position, entry.team])).toEqual([
       [1, 'Time D'], [2, 'Time A'], [3, 'Time B'],
     ]);

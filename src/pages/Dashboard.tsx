@@ -82,7 +82,7 @@ const TeamDashboard = ({ idCartola, league }: { idCartola: string; league: strin
 
 const Dashboard = () => {
   const navigate = useNavigate();
-  const { league, ready, clearLeague } = useAppLeague();
+  const { league, ready, clearLeague, switcherEnabled } = useAppLeague();
   const teams = useUserTeamsForLeague();
   const {
     data: marketData,
@@ -124,7 +124,7 @@ const Dashboard = () => {
   if (league === 'campeoes') {
     return (
       <AppLayout>
-        <div className="mx-4 mt-3 flex items-center justify-between gap-2 rounded-sm bg-card border border-border px-3 py-2">
+        {switcherEnabled && (<div className="mx-4 mt-3 flex items-center justify-between gap-2 rounded-sm bg-card border border-border px-3 py-2">
           <div className="flex items-center gap-2 min-w-0">
             <Trophy className="w-4 h-4 text-primary shrink-0" />
             <span className="text-xs text-muted-foreground truncate">
@@ -135,7 +135,7 @@ const Dashboard = () => {
             <ArrowRightLeft className="w-3 h-3 mr-1" />
             Trocar
           </Button>
-        </div>
+        </div>)}
         <div className="flex flex-col items-center justify-center px-6 py-16 gap-4 text-center">
           <Trophy className="w-12 h-12 text-primary" />
           <p className="text-sm text-foreground leading-relaxed max-w-sm">
@@ -149,7 +149,7 @@ const Dashboard = () => {
   if (league === 'copa_mundo' && marketStatus === 6) {
     return (
       <AppLayout>
-        <div className="mx-4 mt-3 flex items-center justify-between gap-2 rounded-sm bg-card border border-border px-3 py-2">
+        {switcherEnabled && (<div className="mx-4 mt-3 flex items-center justify-between gap-2 rounded-sm bg-card border border-border px-3 py-2">
           <div className="flex items-center gap-2 min-w-0">
             <Trophy className="w-4 h-4 text-primary shrink-0" />
             <span className="text-xs text-muted-foreground truncate">
@@ -160,7 +160,7 @@ const Dashboard = () => {
             <ArrowRightLeft className="w-3 h-3 mr-1" />
             Trocar
           </Button>
-        </div>
+        </div>)}
         <div className="flex flex-col items-center justify-center p-16 gap-4 text-center">
           <Trophy className="w-14 h-14 text-primary" />
           <p className="text-lg font-semibold text-foreground max-w-sm">
@@ -177,7 +177,7 @@ const Dashboard = () => {
   if (isBrazilSeasonFinished) {
     return (
       <AppLayout>
-        <div className="mx-4 mt-3 flex items-center justify-between gap-2 rounded-sm bg-card border border-border px-3 py-2">
+        {switcherEnabled && (<div className="mx-4 mt-3 flex items-center justify-between gap-2 rounded-sm bg-card border border-border px-3 py-2">
           <div className="flex items-center gap-2 min-w-0">
             <Trophy className="w-4 h-4 text-primary shrink-0" />
             <span className="text-xs text-muted-foreground truncate">
@@ -188,7 +188,7 @@ const Dashboard = () => {
             <ArrowRightLeft className="w-3 h-3 mr-1" />
             Trocar
           </Button>
-        </div>
+        </div>)}
         <div className="flex flex-col items-center justify-center px-6 py-16 gap-4 text-center">
           <Trophy className="w-14 h-14 text-primary" />
           <p className="text-lg font-semibold text-foreground">Temporada finalizada!</p>
@@ -233,8 +233,8 @@ const Dashboard = () => {
 
   return (
     <AppLayout>
-      {/* Banner de competição — sempre visível acima do conteúdo */}
-      <div className="mx-4 mt-3 flex items-center justify-between gap-2 rounded-sm bg-card border border-border px-3 py-2">
+      {/* Banner de competição controlado pelo Admin */}
+      {switcherEnabled && (<div className="mx-4 mt-3 flex items-center justify-between gap-2 rounded-sm bg-card border border-border px-3 py-2">
         <div className="flex items-center gap-2 min-w-0">
           <Trophy className="w-4 h-4 text-primary shrink-0" />
           <span className="text-xs text-muted-foreground truncate">
@@ -245,7 +245,7 @@ const Dashboard = () => {
           <ArrowRightLeft className="w-3 h-3 mr-1" />
           Trocar
         </Button>
-      </div>
+      </div>)}
 
       {hasMultipleTeams ? (
         <Tabs defaultValue={teams[0]?.id} className="w-full mt-3">
@@ -269,10 +269,10 @@ const Dashboard = () => {
           <p className="text-sm text-muted-foreground text-center">
             Nenhum time cadastrado nesta competição.
           </p>
-          <Button variant="outline" onClick={handleSwitchLeague}>
+          {switcherEnabled && <Button variant="outline" onClick={handleSwitchLeague}>
             <ArrowRightLeft className="w-4 h-4 mr-2" />
             Trocar competição
-          </Button>
+          </Button>}
         </div>
       )}
     </AppLayout>

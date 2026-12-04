@@ -14,7 +14,7 @@ import { Loader2, User, Mail, ArrowRightLeft } from 'lucide-react';
 const Profile = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { clearLeague } = useAppLeague();
+  const { clearLeague, switcherEnabled } = useAppLeague();
   const { toast } = useToast();
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -108,7 +108,7 @@ const Profile = () => {
               </Button>
             </form>
 
-            <div className="pt-4 border-t border-border">
+            {switcherEnabled && <div className="pt-4 border-t border-border">
               <Button
                 type="button"
                 variant="outline"
@@ -118,7 +118,7 @@ const Profile = () => {
                 <ArrowRightLeft className="mr-2 h-4 w-4" />
                 Trocar competição
               </Button>
-            </div>
+            </div>}
           </CardContent>
         </Card>
       </div>

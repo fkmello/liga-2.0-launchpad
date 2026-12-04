@@ -1,5 +1,5 @@
 import AppLayout from '@/components/layout/AppLayout';
-import { Shield, Ticket, Users, Trophy, Medal, Archive, ChevronRight, RefreshCw, CheckCircle2, Clock, Zap, AlertTriangle } from 'lucide-react';
+import { Shield, Globe, Ticket, Users, Trophy, Medal, Archive, ChevronRight, RefreshCw, CheckCircle2, Clock, Zap, AlertTriangle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
@@ -20,6 +20,7 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 
 const adminOptions = [
+  { name: 'Outras Competições', icon: Globe, path: '/admin/other-competitions' },
   { name: 'Códigos de Convite', icon: Ticket, path: '/admin/invite-codes' },
   { name: 'Gestão de Usuários', icon: Users, path: '/admin/users' },
   { name: 'Gerenciar Torneios', icon: Trophy, path: '/admin/tournaments' },

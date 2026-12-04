@@ -1,4 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { useCompetitionSettings } from '@/hooks/useCompetitionSettings';
+import { availableCompetitions, COMPETITION_KEYS, resolveCompetition } from '@/config/competitionSettings';
 
 export type AppLeague = 'brasileirao' | 'campeoes' | 'copa_mundo';
 
@@ -10,6 +12,8 @@ interface AppLeagueContextType {
   setLeague: (league: AppLeague) => void;
   clearLeague: () => void;
   ready: boolean;
+  switcherEnabled: boolean;
+  availableLeagues: AppLeague[];
 }
 
 const AppLeagueContext = createContext<AppLeagueContextType | undefined>(undefined);
@@ -47,6 +51,9 @@ const wipeStoredLeague = () => {
 };
 
 export const AppLeagueProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { settings, ready: settingsReady } = useCompetitionSettings();
+  const switcherEnabled = settingsReady && settings[COMPETITION_KEYS.switcher];
+  const availableLeagues = availableCompetitions(settings);
   // Hidrata sincronamente para evitar piscar de "sem liga" e fallback errado.
   const [league, setLeagueState] = useState<AppLeague | null>(() => readStoredLeague());
   const [ready, setReady] = useState(false);
@@ -77,19 +84,32 @@ export const AppLeagueProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     return () => window.removeEventListener('storage', handler);
   }, []);
 
+  const effectiveLeague = settingsReady ? resolveCompetition(league, settings) : null;
+
+  useEffect(() => {
+    if (!settingsReady || !effectiveLeague || effectiveLeague === league) return;
+    writeStoredLeague(effectiveLeague);
+    setLeagueState(effectiveLeague);
+  }, [settingsReady, effectiveLeague, league]);
+
   const setLeague = (next: AppLeague) => {
-    if (!VALID_LEAGUES.includes(next)) return;
+    if (!settingsReady || !availableLeagues.includes(next)) return;
     writeStoredLeague(next);
     setLeagueState(next);
   };
 
   const clearLeague = () => {
+    if (!switcherEnabled) {
+      writeStoredLeague('brasileirao');
+      setLeagueState('brasileirao');
+      return;
+    }
     wipeStoredLeague();
     setLeagueState(null);
   };
 
   return (
-    <AppLeagueContext.Provider value={{ league, setLeague, clearLeague, ready }}>
+    <AppLeagueContext.Provider value={{ league: effectiveLeague, setLeague, clearLeague, ready: ready && settingsReady, switcherEnabled, availableLeagues }}>
       {children}
     </AppLeagueContext.Provider>
   );
