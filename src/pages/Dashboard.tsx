@@ -12,6 +12,7 @@ import { useUserTeamsForLeague } from '@/hooks/useUserTeamsForLeague';
 import { useAppLeague } from '@/contexts/AppLeagueContext';
 import { useMarketStatus } from '@/hooks/useMarketStatus';
 import { useSeasonAnnouncement } from '@/hooks/useSeasonAnnouncement';
+import { isFinalizedBrazilSeason } from '@/utils/seasonAnnouncement';
 import { AlertCircle, Wrench, ArrowRightLeft, Trophy } from 'lucide-react';
 
 const LEAGUE_LABELS: Record<string, string> = {
@@ -88,9 +89,11 @@ const Dashboard = () => {
     isLoading: marketLoading,
   } = useMarketStatus(league ?? undefined);
   const marketStatus = marketData?.status_mercado ?? null;
-  const isBrazilSeasonFinished = league === 'brasileirao'
-    && marketData?.rodada_atual === 38
-    && marketStatus === 6;
+  const isBrazilSeasonFinished = isFinalizedBrazilSeason(
+    league,
+    marketData?.rodada_atual,
+    marketStatus,
+  );
   const {
     data: seasonAnnouncement,
     isLoading: announcementLoading,
