@@ -10,10 +10,107 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.17"
   }
   public: {
     Tables: {
+      classic_league_round_snapshots: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          error_message: string | null
+          expected_team_count: number
+          id: string
+          market_round: number | null
+          market_status: number | null
+          metadata: NonNullable<Json>
+          received_team_count: number
+          requested_at: string
+          round_number: number
+          season_year: number
+          source: string
+          source_endpoint: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          error_message?: string | null
+          expected_team_count?: number
+          id?: string
+          market_round?: number | null
+          market_status?: number | null
+          metadata?: NonNullable<Json>
+          received_team_count?: number
+          requested_at?: string
+          round_number: number
+          season_year: number
+          source?: string
+          source_endpoint?: string | null
+          status?: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          error_message?: string | null
+          expected_team_count?: number
+          id?: string
+          market_round?: number | null
+          market_status?: number | null
+          metadata?: NonNullable<Json>
+          received_team_count?: number
+          requested_at?: string
+          round_number?: number
+          season_year?: number
+          source?: string
+          source_endpoint?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
+      classic_league_team_round_points: {
+        Row: {
+          badge_url: string | null
+          cartola_team_id: string
+          created_at: string
+          id: string
+          points_championship: number
+          raw_payload: NonNullable<Json>
+          snapshot_id: string
+          team_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          badge_url?: string | null
+          cartola_team_id: string
+          created_at?: string
+          id?: string
+          points_championship: number
+          raw_payload?: NonNullable<Json>
+          snapshot_id: string
+          team_name: string
+        }
+        Update: {
+          badge_url?: string | null
+          cartola_team_id?: string
+          created_at?: string
+          id?: string
+          points_championship?: number
+          raw_payload?: NonNullable<Json>
+          snapshot_id?: string
+          team_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "classic_league_team_round_points_snapshot_id_fkey"
+            columns: ["snapshot_id"]
+            isOneToOne: false
+            referencedRelation: "classic_league_round_snapshots"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invite_codes: {
         Row: {
           code: string
@@ -21,17 +118,18 @@ export type Database = {
           created_by: string | null
           expires_at: string
           id: string
-          team_data: Json
+          team_data: NonNullable<Json>
           used_at: string | null
           used_by: string | null
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
           created_by?: string | null
           expires_at: string
           id?: string
-          team_data: Json
+          team_data: NonNullable<Json>
           used_at?: string | null
           used_by?: string | null
         }
@@ -41,7 +139,7 @@ export type Database = {
           created_by?: string | null
           expires_at?: string
           id?: string
-          team_data?: Json
+          team_data?: NonNullable<Json>
           used_at?: string | null
           used_by?: string | null
         }
@@ -49,27 +147,51 @@ export type Database = {
       }
       league_closed_periods: {
         Row: {
+          baseline_round: number | null
           closed_at: string
           closed_by: string | null
+          closure_source: string
+          final_round: number | null
           id: string
           period_key: string
           season_year: number
+          snapshot_id: string | null
+          updated_at: string
         }
+        ComputedFields: never
         Insert: {
+          baseline_round?: number | null
           closed_at?: string
           closed_by?: string | null
+          closure_source?: string
+          final_round?: number | null
           id?: string
           period_key: string
           season_year: number
+          snapshot_id?: string | null
+          updated_at?: string
         }
         Update: {
+          baseline_round?: number | null
           closed_at?: string
           closed_by?: string | null
+          closure_source?: string
+          final_round?: number | null
           id?: string
           period_key?: string
           season_year?: number
+          snapshot_id?: string | null
+          updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "league_closed_periods_snapshot_id_fkey"
+            columns: ["snapshot_id"]
+            isOneToOne: false
+            referencedRelation: "classic_league_round_snapshots"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       league_disabled_periods: {
         Row: {
@@ -79,6 +201,7 @@ export type Database = {
           period_key: string
           season_year: number
         }
+        ComputedFields: never
         Insert: {
           disabled_at?: string
           disabled_by?: string | null
@@ -111,6 +234,7 @@ export type Database = {
           profile_id: string
           round_id: string
         }
+        ComputedFields: never
         Insert: {
           club: string
           club_badge_url?: string | null
@@ -179,6 +303,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           balance?: number | null
@@ -217,6 +342,7 @@ export type Database = {
           round_points: number | null
           total_points: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -267,6 +393,7 @@ export type Database = {
           number: number
           status: Database["public"]["Enums"]["round_status"]
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -283,18 +410,41 @@ export type Database = {
         }
         Relationships: []
       }
+      season_announcements: {
+        Row: {
+          created_at: string
+          message: string
+          next_year: number
+          season_year: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          message: string
+          next_year: number
+          season_year: number
+        }
+        Update: {
+          created_at?: string
+          message?: string
+          next_year?: number
+          season_year?: number
+        }
+        Relationships: []
+      }
       sheets_cache: {
         Row: {
           cache_key: string
-          data: Json
+          data: NonNullable<Json>
           id: string
           synced_at: string
           synced_by: string | null
           type: string | null
         }
+        ComputedFields: never
         Insert: {
           cache_key: string
-          data: Json
+          data: NonNullable<Json>
           id?: string
           synced_at?: string
           synced_by?: string | null
@@ -302,7 +452,7 @@ export type Database = {
         }
         Update: {
           cache_key?: string
-          data?: Json
+          data?: NonNullable<Json>
           id?: string
           synced_at?: string
           synced_by?: string | null
@@ -323,6 +473,7 @@ export type Database = {
           tournament_id: string
           winner_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -406,6 +557,7 @@ export type Database = {
           slug: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           enabled?: boolean
           finished?: boolean
@@ -438,6 +590,7 @@ export type Database = {
           synced_round: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           current_round?: number | null
@@ -485,6 +638,7 @@ export type Database = {
           status: Database["public"]["Enums"]["tournament_status"]
           type: Database["public"]["Enums"]["tournament_type"]
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -514,6 +668,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -538,6 +693,7 @@ export type Database = {
           team_name: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -569,6 +725,7 @@ export type Database = {
           team_name: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           cartoleiro_name?: string | null
@@ -592,9 +749,9 @@ export type Database = {
       get_or_create_season_announcement: {
         Args: Record<PropertyKey, never>
         Returns: {
-          season_year: number
-          next_year: number
           message: string
+          next_year: number
+          season_year: number
         }[]
       }
       has_role: {
@@ -604,7 +761,6 @@ export type Database = {
         }
         Returns: boolean
       }
-      archive_season_history: { Args: { p_payload: Json }; Returns: string }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
       redeem_invite_code: {
