@@ -589,6 +589,14 @@ export type Database = {
       }
     }
     Functions: {
+      get_or_create_season_announcement: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          season_year: number
+          next_year: number
+          message: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

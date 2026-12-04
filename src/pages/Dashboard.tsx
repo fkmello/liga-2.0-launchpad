@@ -11,6 +11,8 @@ import { useCartolaTeam } from '@/hooks/useCartolaTeam';
 import { useUserTeamsForLeague } from '@/hooks/useUserTeamsForLeague';
 import { useAppLeague } from '@/contexts/AppLeagueContext';
 import { useMarketStatus } from '@/hooks/useMarketStatus';
+import { useSeasonAnnouncement } from '@/hooks/useSeasonAnnouncement';
+import { isFinalizedBrazilSeason } from '@/utils/seasonAnnouncement';
 import { AlertCircle, Wrench, ArrowRightLeft, Trophy } from 'lucide-react';
 
 const LEAGUE_LABELS: Record<string, string> = {
@@ -87,6 +89,16 @@ const Dashboard = () => {
     isLoading: marketLoading,
   } = useMarketStatus(league ?? undefined);
   const marketStatus = marketData?.status_mercado ?? null;
+  const isBrazilSeasonFinished = isFinalizedBrazilSeason(
+    league,
+    marketData?.rodada_atual,
+    marketStatus,
+  );
+  const {
+    data: seasonAnnouncement,
+    isLoading: announcementLoading,
+    isError: announcementError,
+  } = useSeasonAnnouncement(isBrazilSeasonFinished);
 
   if (!ready || marketLoading) {
     return (
@@ -157,6 +169,43 @@ const Dashboard = () => {
           <p className="text-sm text-muted-foreground text-center max-w-sm">
             Obrigado pela participação de todos, nos vemos na Copa do Mundo de 2030!
           </p>
+        </div>
+      </AppLayout>
+    );
+  }
+
+  if (isBrazilSeasonFinished) {
+    return (
+      <AppLayout>
+        <div className="mx-4 mt-3 flex items-center justify-between gap-2 rounded-sm bg-card border border-border px-3 py-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <Trophy className="w-4 h-4 text-primary shrink-0" />
+            <span className="text-xs text-muted-foreground truncate">
+              Competição: <span className="text-foreground font-medium">Brasileirão</span>
+            </span>
+          </div>
+          <Button size="sm" variant="outline" onClick={handleSwitchLeague} className="h-7 px-2 text-xs">
+            <ArrowRightLeft className="w-3 h-3 mr-1" />
+            Trocar
+          </Button>
+        </div>
+        <div className="flex flex-col items-center justify-center px-6 py-16 gap-4 text-center">
+          <Trophy className="w-14 h-14 text-primary" />
+          <p className="text-lg font-semibold text-foreground">Temporada finalizada!</p>
+          {announcementLoading ? (
+            <div className="w-full max-w-sm space-y-2">
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-5/6 mx-auto" />
+            </div>
+          ) : announcementError || !seasonAnnouncement ? (
+            <p className="text-sm text-muted-foreground max-w-sm">
+              Não foi possível carregar o comunicado de encerramento. Tente atualizar a página.
+            </p>
+          ) : (
+            <p className="text-sm text-muted-foreground leading-relaxed max-w-sm whitespace-pre-line">
+              {seasonAnnouncement.message}
+            </p>
+          )}
         </div>
       </AppLayout>
     );

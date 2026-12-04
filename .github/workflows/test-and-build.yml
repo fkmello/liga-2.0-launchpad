@@ -62,3 +62,7 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d season_history_test -v ON_ERROR_STOP=1 -f supabase/tests/season_history_integration.sql
+      - name: Apply season announcement migration and verify frozen messages
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d season_history_test -v ON_ERROR_STOP=1 -f supabase/tests/season_announcement_integration.sql
