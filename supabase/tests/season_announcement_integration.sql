@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS public.tournament_sync_state (
   market_status integer
 );
 
-\i supabase/migrations/20261204001000_season_announcement.sql
+\i supabase/migrations/20261204004031_season_announcement.sql
 
 INSERT INTO public.tournament_sync_state (league, season, current_round, market_status)
 VALUES ('brasileirao_serie_a', 2026, 38, 6);
