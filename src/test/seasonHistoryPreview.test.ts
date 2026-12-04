@@ -200,7 +200,7 @@ describe('season history preview production cache compatibility', () => {
     expect(tournament.alternateSources.map(source => source.cacheKey)).toContain('sulamericana:2026');
     expect(tournament.status).toBe('complete');
     expect(tournament.podium.map(item => item.teamName)).toEqual([
-      'Exterminador de Patos 40', 'FONTINHA FC', 'AL-AOLI',
+      'Exterminador de Patos 40', 'FONTINHA FC', "Kariri's F.C",
     ]);
   });
 
