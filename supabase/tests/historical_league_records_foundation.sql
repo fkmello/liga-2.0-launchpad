@@ -6,6 +6,17 @@
 \i supabase/tests/season_history_bootstrap.sql
 \i supabase/migrations/20261031193000_season_history_foundation.sql
 \i supabase/migrations/20261101130000_archive_season_history_rpc.sql
+
+-- Seed a legacy-style 2026 archive before the additive schema changes.
+INSERT INTO public.season_archives (league, season, status, summary, archived_at)
+VALUES ('ci-preserve-2026', 2026, 'archived', '{}'::jsonb, now());
+
+INSERT INTO public.season_archive_competitions
+  (archive_id, tournament_slug, tournament_name, status, champion_name)
+SELECT id, 'libertadores', 'Libertadores', 'complete', 'Campeão 2026'
+FROM public.season_archives
+WHERE league='ci-preserve-2026' AND season=2026;
+
 \i supabase/drafts/historical_league_records_foundation.sql
 
 DO $body$
@@ -27,8 +38,20 @@ BEGIN
   VALUES ('ci-history', 2099, 'draft', '{}'::jsonb, NULL)
   RETURNING id INTO v_draft_archive_id;
 
-  IF (SELECT archive_type FROM public.season_archives WHERE id = v_draft_archive_id) <> 'full_season' THEN
-    RAISE EXCEPTION 'FAIL: existing/full-season archive default changed';
+  IF (SELECT archive_type FROM public.season_archives WHERE id = v_draft_archive_id) IS NOT NULL THEN
+    RAISE EXCEPTION 'FAIL: new archive metadata should remain unset unless explicitly supplied';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.season_archives
+    WHERE league='ci-preserve-2026' AND season=2026 AND archive_type IS NOT NULL
+  ) OR EXISTS (
+    SELECT 1 FROM public.season_archive_competitions c
+    JOIN public.season_archives a ON a.id=c.archive_id
+    WHERE a.league='ci-preserve-2026' AND a.season=2026
+      AND (c.edition_number IS NOT NULL OR c.podium_places IS NOT NULL)
+  ) THEN
+    RAISE EXCEPTION 'FAIL: migration populated new metadata on legacy 2026 rows';
   END IF;
 
   INSERT INTO public.season_archive_competitions
