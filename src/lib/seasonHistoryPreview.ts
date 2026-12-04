@@ -71,13 +71,19 @@ const KNOCKOUT_FORMATS: Record<string, KnockoutFormat> = {
   'copa-intercontinental': { earlierRounds: 'single_match', earlierPhaseAliases: [['Quartas de Final'], ['Semifinal']], final: 'single_match', thirdPlace: 'single_match' },
 };
 
+const MANUAL_CARTOLA_TEAM_IDS = new Map<string, string>([
+  // IDs confirmados pelo administrador; o nome pode ter mudado durante a temporada.
+  [normalizeName('Vandin Leicester FC'), '2498136'],
+  [normalizeName('O Caveirão Demolidor S.A.F - 8.0'), '44545734'],
+]);
+
 const TOURNAMENT_SOURCES = [
   { slug: 'brasileirao-serie-a', name: 'Brasileirão Série A', keys: ['shadow/brasileirao_serie_a/2026'], kind: 'standings' },
   { slug: 'brasileirao-serie-b', name: 'Brasileirão Série B', keys: ['shadow/brasileirao_serie_b/2026'], kind: 'standings' },
   { slug: 'brasileirao-serie-c', name: 'Brasileirão Série C', keys: ['shadow/brasileirao_serie_c/2026'], kind: 'standings' },
   { slug: 'copa-do-brasil', name: 'Copa do Brasil', keys: ['shadow/copa_brasil/2026', 'copa:brasil'], kind: 'knockout' },
   { slug: 'libertadores', name: 'Libertadores', keys: ['shadow/libertadores/2026', 'libertadores'], kind: 'knockout' },
-  { slug: 'sulamericana', name: 'Sul-Americana', keys: ['sulamericana:2026', 'sulamericana'], kind: 'knockout' },
+  { slug: 'sulamericana', name: 'Sul-Americana', keys: ['shadow/sulamericana/2026', 'sulamericana:2026', 'sulamericana'], kind: 'knockout' },
   { slug: 'champions-league', name: 'Champions League', keys: ['campeoes'], kind: 'knockout' },
   { slug: 'copa-do-mundo', name: 'Copa do Mundo', keys: ['copa_mundo'], kind: 'knockout' },
   { slug: 'copa-intercontinental', name: 'Copa Intercontinental', keys: ['intercontinental'], kind: 'knockout' },
@@ -253,7 +259,7 @@ function tournamentPreview(
   const result = config.kind === 'knockout' && knockoutFormat
     ? buildPodium(selected.data, finalMatches, knockoutFormat)
     : { podium: [] as PreviewPodiumEntry[], unresolved: 'Formato de mata-mata não configurado para esta competição.', thirdMissing: false, hasThirdMatch: false };
-  const standingsRows = selected.data?.standings?.grupos?.geral ?? selected.data?.classificacao?.rows ?? [];
+  const standingsRows = selected.data?.standings?.grupos?.geral ?? selected.data?.classificacao?.grupos?.geral ?? selected.data?.classificacao?.rows ?? [];
   const standingsCount = Array.isArray(standingsRows) ? standingsRows.length : 0;
   if (config.kind === 'standings') {
     warnings.push('Esta é uma fonte auxiliar de classificação da série; seu líder não será inferido automaticamente como campeão de torneio.');
@@ -312,7 +318,7 @@ export function buildSeasonHistoryPreview(
     return {
     position: Number(row.position) || index + 1,
     teamName: String(row.teamName ?? '').trim(),
-    cartolaTeamId: conflictingNames.has(normalizedTeamName) ? null : externalIds.get(normalizedTeamName) ?? null,
+    cartolaTeamId: MANUAL_CARTOLA_TEAM_IDS.get(normalizedTeamName) ?? (conflictingNames.has(normalizedTeamName) ? null : externalIds.get(normalizedTeamName) ?? null),
     badgeUrl: typeof row.badge === 'string' && row.badge ? row.badge : null,
     totalPoints: parseCartolaNumber(row.total),
     sourceSnapshot: row,
