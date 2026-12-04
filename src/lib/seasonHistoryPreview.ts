@@ -90,7 +90,7 @@ const TOURNAMENT_SOURCES = [
 ] as const;
 
 function normalizeName(value: unknown): string {
-  return String(value ?? '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\\s+/g, ' ').toLocaleLowerCase('pt-BR');
+  return String(value ?? '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
 }
 
 export function parseCartolaNumber(value: unknown): number | null {
