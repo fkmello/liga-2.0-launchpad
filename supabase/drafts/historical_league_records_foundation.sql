@@ -11,7 +11,7 @@ BEGIN;
 
 -- Distinguish full-season archives (such as 2026) from podium-only seasons (2018-2025).
 ALTER TABLE public.season_archives
-  ADD COLUMN IF NOT EXISTS archive_type text NOT NULL DEFAULT 'full_season';
+  ADD COLUMN IF NOT EXISTS archive_type text;
 
 DO $$
 BEGIN
@@ -22,7 +22,7 @@ BEGIN
   ) THEN
     ALTER TABLE public.season_archives
       ADD CONSTRAINT season_archives_archive_type_check
-      CHECK (archive_type IN ('full_season', 'competition_history'));
+      CHECK (archive_type IS NULL OR archive_type IN ('full_season', 'competition_history'));
   END IF;
 END
 $$;
@@ -30,8 +30,8 @@ $$;
 -- Editions and award formats are explicit. Existing 2026 rows receive defaults
 -- (edition 1 / three-place podium) without changing their stored results.
 ALTER TABLE public.season_archive_competitions
-  ADD COLUMN IF NOT EXISTS edition_number integer NOT NULL DEFAULT 1,
-  ADD COLUMN IF NOT EXISTS podium_places smallint NOT NULL DEFAULT 3;
+  ADD COLUMN IF NOT EXISTS edition_number integer,
+  ADD COLUMN IF NOT EXISTS podium_places smallint;
 
 ALTER TABLE public.season_archive_competitions
   DROP CONSTRAINT IF EXISTS season_archive_competitions_slug_key;
@@ -45,7 +45,7 @@ BEGIN
   ) THEN
     ALTER TABLE public.season_archive_competitions
       ADD CONSTRAINT season_archive_competitions_edition_number_check
-      CHECK (edition_number > 0);
+      CHECK (edition_number IS NULL OR edition_number > 0);
   END IF;
 
   IF NOT EXISTS (
@@ -55,7 +55,7 @@ BEGIN
   ) THEN
     ALTER TABLE public.season_archive_competitions
       ADD CONSTRAINT season_archive_competitions_podium_places_check
-      CHECK (podium_places IN (1, 3));
+      CHECK (podium_places IS NULL OR podium_places IN (1, 3));
   END IF;
 
   IF NOT EXISTS (
@@ -70,9 +70,9 @@ BEGIN
 END
 $$;
 
-ALTER TABLE public.season_archive_competitions
-  ADD CONSTRAINT season_archive_competitions_archive_slug_edition_key
-  UNIQUE (archive_id, tournament_slug, edition_number);
+CREATE UNIQUE INDEX IF NOT EXISTS season_archive_competitions_archive_slug_edition_uidx
+  ON public.season_archive_competitions
+    (archive_id, tournament_slug, (COALESCE(edition_number, 1)));
 
 -- A technician is a permanent identity. Names are deliberately NOT unique:
 -- equal spellings are not proof that two historical entries belong to one person.
