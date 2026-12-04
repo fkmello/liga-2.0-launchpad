@@ -24,7 +24,7 @@ BEGIN
   RETURNING id INTO v_archive_id;
 
   INSERT INTO public.season_archives (league, season, status, summary, archived_at)
-  VALUES ('ci-history', 2099, 'archived', '{}'::jsonb, now())
+  VALUES ('ci-history', 2099, 'draft', '{}'::jsonb, NULL)
   RETURNING id INTO v_draft_archive_id;
 
   IF (SELECT archive_type FROM public.season_archives WHERE id = v_draft_archive_id) <> 'full_season' THEN
