@@ -52,7 +52,7 @@ begin
     v_season,
     v_season + 1,
     'Final da temporada ' || v_season ||
-    ', obrigado a todos que participaram e aguardo vocês no próximo ano. ' || E'\\n\\n' ||
+    ', obrigado a todos que participaram e aguardo vocês no próximo ano. ' || chr(10) || chr(10) ||
     'As inscrições para a rodada ' || (v_season + 1) ||
     ' já estão abertas, garanta já a sua vaga!'
   )
