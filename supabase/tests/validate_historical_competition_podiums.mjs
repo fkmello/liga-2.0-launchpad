@@ -3,6 +3,12 @@ import { readFile } from "node:fs/promises";
 
 const path = new URL("../drafts/historical_competition_podiums_2018_2025.json", import.meta.url);
 const dataset = JSON.parse(await readFile(path, "utf8"));
+const identityPath = new URL("../drafts/historical_technician_identity_review.json", import.meta.url);
+const identityReview = JSON.parse(await readFile(identityPath, "utf8"));
+const identityByTeamId = new Map();
+for (const group of identityReview.confirmed_technician_identities) {
+  for (const teamId of group.confirmed_team_ids) identityByTeamId.set(teamId, group.identity_key);
+}
 
 assert.equal(dataset.format_version, 1);
 assert.equal(dataset.import_status, "draft_not_imported");
@@ -37,6 +43,11 @@ for (const competition of dataset.season_competitions) {
     assert.ok(entry.technician_name?.trim(), `Missing technician name: ${key}`);
     assert.ok(entry.team_name?.trim(), `Missing team name: ${key}`);
     assert.ok(entry.cartola_team_id === null || /^\d+$/.test(entry.cartola_team_id), `Invalid Cartola ID: ${key}`);
+    assert.equal(
+      entry.technician_identity_key ?? null,
+      entry.cartola_team_id ? identityByTeamId.get(entry.cartola_team_id) ?? null : null,
+      `Unconfirmed or incorrect technician identity link: ${key} position ${entry.position}`
+    );
   }
   placements += competition.entries.length;
 }
@@ -44,6 +55,7 @@ for (const competition of dataset.season_competitions) {
 assert.deepEqual([...counts.entries()].sort((a, b) => a[0] - b[0]), [...expectedBySeason.entries()]);
 assert.equal(dataset.season_competitions.length, 78);
 assert.equal(placements, 200);
+assert.equal(dataset.season_competitions.flatMap((item) => item.entries).filter((entry) => entry.technician_identity_key).length, 44);
 
 for (const slug of ["supercopa-do-brasil", "recopa-sulamericana", "supercopa-uefa"]) {
   for (const competition of dataset.season_competitions.filter((item) => item.tournament_slug === slug)) {
