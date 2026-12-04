@@ -19,6 +19,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Validate historical competition podium dataset
+        run: node supabase/tests/validate_historical_competition_podiums.mjs
       - name: Install dependencies
         run: npm install --no-package-lock --no-audit --no-fund
       - name: Run unit tests
