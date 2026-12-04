@@ -36,7 +36,7 @@ for (const competition of dataset.season_competitions) {
   for (const entry of competition.entries) {
     assert.ok(entry.technician_name?.trim(), `Missing technician name: ${key}`);
     assert.ok(entry.team_name?.trim(), `Missing team name: ${key}`);
-    assert.ok(entry.cartola_team_id === null || /^\\d+$/.test(entry.cartola_team_id), `Invalid Cartola ID: ${key}`);
+    assert.ok(entry.cartola_team_id === null || /^\d+$/.test(entry.cartola_team_id), `Invalid Cartola ID: ${key}`);
   }
   placements += competition.entries.length;
 }
