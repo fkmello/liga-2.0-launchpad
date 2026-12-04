@@ -98,7 +98,7 @@ const AdminSeasonHistory = () => {
           source_provider: item.sourceProvider,
           source_format: item.sourceFormat,
           // Classificações auxiliares e torneios sem decisão completa permanecem pendentes.
-          status: notPlayedTournaments.includes(item.slug) ? 'not_played' : item.kind === 'knockout' && item.status === 'complete' ? 'complete' : 'pending',
+          status: notPlayedTournaments.includes(item.slug) ? 'not_played' : item.status === 'complete' ? 'complete' : 'pending',
           champion_name: champion?.teamName ?? null,
           champion_badge_url: champion?.badgeUrl ?? null,
           runner_up_name: runnerUp?.teamName ?? null,
@@ -301,7 +301,7 @@ const AdminSeasonHistory = () => {
                   </CardHeader>
                   <CardContent className="space-y-3">
                     {tournament.kind === 'standings' && tournament.standingsCount > 0 && <p className="text-sm text-muted-foreground">{tournament.standingsCount} equipes na classificação geral da série.</p>}
-                    {tournament.kind === 'knockout' && tournament.podium.length > 0 && (
+                    {tournament.podium.length > 0 && (
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         {tournament.podium.map(entry => (
                           <div key={entry.position} className="rounded-md border p-3 flex items-center gap-2">
@@ -405,7 +405,7 @@ const AdminSeasonHistory = () => {
               <AlertTriangle className="h-4 w-4" />
               <AlertDescription>
                 Revisão final: o arquivamento grava uma cópia imutável da classificação e dos snapshots disponíveis.
-                Torneios sem resultado decisivo ficam pendentes, a menos que você os marque como não disputados; fontes auxiliares de Série A/B/C não geram campeões.
+                Os pódios de Série A/B/C são derivados da classificação oficial; torneios eliminatórios sem resultado decisivo ficam pendentes, a menos que você os marque como não disputados.
                 Nenhum perfil será associado automaticamente. A confirmação é permanente e protegida contra duplicidade.
               </AlertDescription>
             </Alert>
