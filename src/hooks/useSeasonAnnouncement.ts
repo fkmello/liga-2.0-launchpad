@@ -17,7 +17,7 @@ export function useSeasonAnnouncement(enabled: boolean) {
     queryKey: ['season-announcement'],
     queryFn: async () => {
       const { data, error } = await supabase.rpc(
-        'get_or_create_season_announcement' as never,
+        'get_or_create_season_announcement',
       );
       if (error) throw error;
       const rows = data as unknown as SeasonAnnouncement[] | null;
