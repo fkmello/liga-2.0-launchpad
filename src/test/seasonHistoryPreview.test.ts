@@ -163,11 +163,15 @@ describe('season history preview production cache compatibility', () => {
       synced_at: '2026-12-03T23:20:00Z',
       data: { classificacao: { grupos: { geral: [{ nome: 'Equipe 1' }, { nome: 'Equipe 2' }] } } },
     }));
-    const preview = buildSeasonHistoryPreview(2026, snapshots);
+    const settings = ['a', 'b', 'c'].map((serie) => ({
+      slug: `brasileirao-serie-${serie}`, enabled: true, finished: true,
+    }));
+    const preview = buildSeasonHistoryPreview(2026, snapshots, settings);
     for (const slug of ['brasileirao-serie-a', 'brasileirao-serie-b', 'brasileirao-serie-c']) {
       const tournament = preview.tournaments.find(item => item.slug === slug)!;
-      expect(tournament.status).toBe('complete');
+      expect(tournament.status).toBe('pending');
       expect(tournament.standingsCount).toBe(2);
+      expect(tournament.podium).toHaveLength(0);
     }
   });
 
@@ -224,7 +228,10 @@ describe('season history preview production cache compatibility', () => {
       },
     }));
 
-    const preview = buildSeasonHistoryPreview(2026, snapshots);
+    const settings = ['a', 'b', 'c'].map((serie) => ({
+      slug: `brasileirao-serie-${serie}`, enabled: true, finished: true,
+    }));
+    const preview = buildSeasonHistoryPreview(2026, snapshots, settings);
     for (const slug of ['brasileirao-serie-a', 'brasileirao-serie-b', 'brasileirao-serie-c']) {
       const tournament = preview.tournaments.find(item => item.slug === slug)!;
       expect(tournament.status).toBe('complete');
@@ -244,7 +251,7 @@ describe('season history preview production cache compatibility', () => {
         { teamName: 'Equipe A', points: 75, wins: 21, goalDiff: 25, goalsFor: 90 },
         { teamName: 'Equipe B', points: 70, wins: 20, goalDiff: 30, goalsFor: 100 },
       ] } } },
-    }]);
+    }], [{ slug: 'brasileirao-serie-a', enabled: true, finished: true }]);
     const tournament = preview.tournaments.find(item => item.slug === 'brasileirao-serie-a')!;
     expect(tournament.status).toBe('pending');
     expect(tournament.podium).toHaveLength(0);
