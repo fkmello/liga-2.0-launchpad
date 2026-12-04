@@ -79,6 +79,42 @@ const SeasonHistory = () => {
   const selected = useMemo(() => archives.find(row => row.id === selectedId) ?? null, [archives, selectedId]);
   const formatPoints = (value: number) => Number(value).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const statusLabel = (status: CompetitionRow['status']) => status === 'complete' ? 'Concluído' : status === 'not_played' ? 'Não disputado' : 'Pendente';
+  const tournamentOrder: Record<string, number> = {
+    'brasileirao-serie-a': 0,
+    'brasileirao-serie-b': 1,
+    'brasileirao-serie-c': 2,
+    'copa-do-brasil': 3,
+    libertadores: 4,
+    sulamericana: 5,
+    'champions-league': 6,
+    'copa-do-mundo': 7,
+    'copa-intercontinental': 8,
+  };
+  const orderedCompetitions = useMemo(() => [...competitions].sort((a, b) =>
+    (tournamentOrder[a.tournament_slug] ?? 99) - (tournamentOrder[b.tournament_slug] ?? 99)
+  ), [competitions]);
+  const renderCompetitionCard = (item: CompetitionRow) => (
+    <Card key={item.id}>
+      <CardHeader className="pb-2">
+        <div className="flex items-center justify-between gap-2">
+          <CardTitle className="text-base">{item.tournament_name}</CardTitle>
+          <Badge variant={item.status === 'complete' ? 'default' : 'secondary'}>{statusLabel(item.status)}</Badge>
+        </div>
+      </CardHeader>
+      <CardContent>
+        {item.status === 'complete' ? (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {[{ label: 'Campeão', name: item.champion_name, badge: item.champion_badge_url }, { label: 'Vice', name: item.runner_up_name, badge: item.runner_up_badge_url }, { label: 'Terceiro', name: item.third_place_name, badge: item.third_place_badge_url }].filter(entry => entry.name).map(entry => (
+              <div key={entry.label} className="flex items-center gap-2">
+                {entry.badge ? <img src={entry.badge} alt="" className="h-9 w-9 object-contain" loading="lazy" /> : <div className="h-9 w-9 rounded-full bg-muted" />}
+                <div><p className="text-[11px] text-muted-foreground">{entry.label}</p><p className="text-sm font-semibold">{entry.name}</p></div>
+              </div>
+            ))}
+          </div>
+        ) : <p className="text-sm text-muted-foreground">{item.status === 'not_played' ? 'Esta edição não foi disputada nesta temporada.' : 'Resultado não confirmado no momento do arquivamento.'}</p>}
+      </CardContent>
+    </Card>
+  );
 
   return (
     <AppLayout>
@@ -115,6 +151,12 @@ const SeasonHistory = () => {
               <div className="flex justify-center py-10"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
             ) : selected && (
               <>
+                <section className="space-y-3">
+                  <div className="flex items-center gap-2"><Trophy className="h-5 w-5 text-primary" /><h2 className="font-bold">Campeões e torneios</h2></div>
+                  {orderedCompetitions.filter(item => item.status !== 'not_played').map(renderCompetitionCard)}
+                  {orderedCompetitions.filter(item => item.status !== 'not_played').length === 0 && <p className="text-sm text-muted-foreground">Nenhum torneio disputado registrado nesta temporada.</p>}
+                </section>
+
                 <Card>
                   <CardHeader className="pb-3"><CardTitle className="flex items-center gap-2 text-base"><Medal className="h-5 w-5 text-primary" /> Classificação final — {selected.season}</CardTitle></CardHeader>
                   <CardContent className="space-y-2">
@@ -133,32 +175,7 @@ const SeasonHistory = () => {
                   </CardContent>
                 </Card>
 
-                <section className="space-y-3">
-                  <div className="flex items-center gap-2"><Trophy className="h-5 w-5 text-primary" /><h2 className="font-bold">Campeões e torneios</h2></div>
-                  {competitions.map(item => (
-                    <Card key={item.id}>
-                      <CardHeader className="pb-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <CardTitle className="text-base">{item.tournament_name}</CardTitle>
-                          <Badge variant={item.status === 'complete' ? 'default' : 'secondary'}>{statusLabel(item.status)}</Badge>
-                        </div>
-                      </CardHeader>
-                      <CardContent>
-                        {item.status === 'complete' ? (
-                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                            {[{ label: 'Campeão', name: item.champion_name, badge: item.champion_badge_url }, { label: 'Vice', name: item.runner_up_name, badge: item.runner_up_badge_url }, { label: 'Terceiro', name: item.third_place_name, badge: item.third_place_badge_url }].filter(entry => entry.name).map(entry => (
-                              <div key={entry.label} className="flex items-center gap-2">
-                                {entry.badge ? <img src={entry.badge} alt="" className="h-9 w-9 object-contain" loading="lazy" /> : <div className="h-9 w-9 rounded-full bg-muted" />}
-                                <div><p className="text-[11px] text-muted-foreground">{entry.label}</p><p className="text-sm font-semibold">{entry.name}</p></div>
-                              </div>
-                            ))}
-                          </div>
-                        ) : <p className="text-sm text-muted-foreground">{item.status === 'not_played' ? 'Esta edição não foi disputada nesta temporada.' : 'Resultado não confirmado no momento do arquivamento.'}</p>}
-                      </CardContent>
-                    </Card>
-                  ))}
-                  {competitions.length === 0 && <p className="text-sm text-muted-foreground">Nenhum torneio registrado nesta temporada.</p>}
-                </section>
+                {orderedCompetitions.filter(item => item.status === 'not_played').map(renderCompetitionCard)}
               </>
             )}
           </>
