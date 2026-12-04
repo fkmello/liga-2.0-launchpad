@@ -56,7 +56,7 @@ begin
     'As inscrições para a rodada ' || (v_season + 1) ||
     ' já estão abertas, garanta já a sua vaga!'
   )
-  on conflict (season_year) do nothing;
+  on conflict on constraint season_announcements_pkey do nothing;
 
   return query
     select a.season_year, a.next_year, a.message
