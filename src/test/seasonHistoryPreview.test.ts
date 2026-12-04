@@ -153,3 +153,68 @@ describe('competition knockout formats', () => {
     },
   );
 });
+
+
+describe('season history preview production cache compatibility', () => {
+  it('reads Brasileirão standings from classificacao.grupos.geral', () => {
+    const snapshots: CacheSnapshot[] = ['a', 'b', 'c'].map((serie) => ({
+      cache_key: `shadow/brasileirao_serie_${serie}/2026`,
+      type: `shadow_brasileirao_serie_${serie}`,
+      synced_at: '2026-12-03T23:20:00Z',
+      data: { classificacao: { grupos: { geral: [{ nome: 'Equipe 1' }, { nome: 'Equipe 2' }] } } },
+    }));
+    const preview = buildSeasonHistoryPreview(2026, snapshots);
+    for (const slug of ['brasileirao-serie-a', 'brasileirao-serie-b', 'brasileirao-serie-c']) {
+      const tournament = preview.tournaments.find(item => item.slug === slug)!;
+      expect(tournament.status).toBe('complete');
+      expect(tournament.standingsCount).toBe(2);
+    }
+  });
+
+  it('prefers the current Sul-Americana shadow cache with resolved final and third-place scores', () => {
+    const shadow: CacheSnapshot = {
+      cache_key: 'shadow/sulamericana/2026',
+      type: 'shadow_sulamericana',
+      synced_at: '2026-11-30T20:20:00Z',
+      data: {
+        fases: {
+          'Oitavas de Final': { matches: [] },
+          'Quartas de Final': { matches: [] },
+          Semifinal: { matches: [] },
+          Final: { matches: [
+            { matchNumber: 'FINAL', team1: 'Exterminador de Patos 40', team2: 'FONTINHA FC', scoreIda1: '100,06', scoreIda2: '81,06' },
+            { matchNumber: '3º LUGAR', team1: 'AL-AOLI', team2: "Kariri's F.C", scoreIda1: '71,65', scoreIda2: '99,46' },
+          ] },
+        },
+      },
+    };
+    const older: CacheSnapshot = {
+      cache_key: 'sulamericana:2026',
+      type: 'sulamericana',
+      synced_at: '2026-10-29T19:29:00Z',
+      data: { fases: { Final: { matches: [] } } },
+    };
+    const preview = buildSeasonHistoryPreview(2026, [older, shadow]);
+    const tournament = preview.tournaments.find(item => item.slug === 'sulamericana')!;
+    expect(tournament.sourceCacheKey).toBe('shadow/sulamericana/2026');
+    expect(tournament.alternateSources.map(source => source.cacheKey)).toContain('sulamericana:2026');
+    expect(tournament.status).toBe('complete');
+    expect(tournament.podium.map(item => item.teamName)).toEqual([
+      'Exterminador de Patos 40', 'FONTINHA FC', "Kariri's F.C",
+    ]);
+  });
+
+  it('uses administrator-confirmed Cartola IDs when team names changed during the season', () => {
+    const preview = buildSeasonHistoryPreview(2026, [{
+      cache_key: 'ranking_liga:ANUAL',
+      type: 'classificacao',
+      synced_at: '2026-12-04T11:50:00Z',
+      data: { rankings: [
+        { position: 10, teamName: 'Vandin Leicester FC', total: '100,00' },
+        { position: 25, teamName: 'O Caveirão Demolidor S.A.F  - 8.0', total: '90,00' },
+      ] },
+    }]);
+    expect(preview.standings.map(row => row.cartolaTeamId)).toEqual(['2498136', '44545734']);
+    expect(preview.warnings.some(warning => warning.includes('não puderam ser vinculadas'))).toBe(false);
+  });
+});
