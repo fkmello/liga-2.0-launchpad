@@ -234,6 +234,40 @@ function buildPodium(
   return { podium, unresolved: (!finalResult ? 'A final não possui resultado decisivo completo.' : null), thirdMissing: Boolean(thirdMatch) && !thirdResult, hasThirdMatch: Boolean(thirdMatch) };
 }
 
+function buildStandingsPodium(rows: Record<string, any>[], data: Record<string, any>): PreviewPodiumEntry[] {
+  const teams = externalTeamMap(data);
+  // Replica os mesmos critérios de classificação usados em useTournamentPayload:
+  // pontos > vitórias > saldo de gols > gols pró. O desempate residual mantém
+  // a ordem original, assim como o sort estável do frontend.
+  const ranked = rows
+    .map((row, index) => ({
+      teamName: String(row?.teamName ?? row?.nome ?? '').trim(),
+      points: parseCartolaNumber(row?.points ?? row?.pontos) ?? 0,
+      wins: parseCartolaNumber(row?.wins ?? row?.vitorias) ?? 0,
+      goalDiff: parseCartolaNumber(row?.goalDiff ?? row?.saldo) ?? 0,
+      goalsFor: parseCartolaNumber(row?.goalsFor ?? row?.golsPro) ?? 0,
+      index,
+    }))
+    .filter(row => row.teamName)
+    .sort((a, b) =>
+      b.points - a.points ||
+      b.wins - a.wins ||
+      b.goalDiff - a.goalDiff ||
+      b.goalsFor - a.goalsFor ||
+      a.index - b.index,
+    );
+
+  if (ranked.length < 3) return [];
+  return ranked.slice(0, 3).map((row, index) => ({
+    position: (index + 1) as 1 | 2 | 3,
+    teamName: row.teamName,
+    badgeUrl: teams.get(normalizeName(row.teamName))?.badge ?? null,
+    scoreFor: null,
+    scoreAgainst: null,
+    decidedManually: false,
+  }));
+}
+
 function tournamentPreview(
   config: typeof TOURNAMENT_SOURCES[number],
   snapshots: Map<string, CacheSnapshot>,
@@ -256,13 +290,26 @@ function tournamentPreview(
   const warnings: string[] = [];
   const finalMatches = findFinalMatches(selected.data);
   const knockoutFormat = KNOCKOUT_FORMATS[config.slug];
+  const standingsRows = selected.data?.standings?.grupos?.geral ?? selected.data?.classificacao?.grupos?.geral ?? selected.data?.classificacao?.rows ?? [];
+  const normalizedStandingsRows = Array.isArray(standingsRows) ? standingsRows : [];
+  const standingsCount = normalizedStandingsRows.length;
+  const standingsPodium = config.kind === 'standings'
+    ? buildStandingsPodium(normalizedStandingsRows, selected.data)
+    : [] as PreviewPodiumEntry[];
   const result = config.kind === 'knockout' && knockoutFormat
     ? buildPodium(selected.data, finalMatches, knockoutFormat)
-    : { podium: [] as PreviewPodiumEntry[], unresolved: 'Formato de mata-mata não configurado para esta competição.', thirdMissing: false, hasThirdMatch: false };
-  const standingsRows = selected.data?.standings?.grupos?.geral ?? selected.data?.classificacao?.grupos?.geral ?? selected.data?.classificacao?.rows ?? [];
-  const standingsCount = Array.isArray(standingsRows) ? standingsRows.length : 0;
+    : {
+        podium: setting?.finished ? standingsPodium : [] as PreviewPodiumEntry[],
+        unresolved: null,
+        thirdMissing: false,
+        hasThirdMatch: false,
+      };
   if (config.kind === 'standings') {
-    warnings.push('Esta é uma fonte auxiliar de classificação da série; seu líder não será inferido automaticamente como campeão de torneio.');
+    if (!setting?.finished) {
+      warnings.push('A classificação está disponível, mas o torneio não está marcado como finalizado; o pódio não será confirmado.');
+    } else if (result.podium.length !== 3) {
+      warnings.push('A classificação da série não possui três equipes válidas para confirmar o pódio.');
+    }
   } else {
     if (result.unresolved) warnings.push(result.unresolved);
     if (result.thirdMissing) warnings.push('Terceiro colocado ainda não identificado por resultado decisivo da disputa de terceiro lugar.');
@@ -281,7 +328,7 @@ function tournamentPreview(
     sourceSyncedAt: selected.synced_at,
     sourceProvider: selected.data?.metadata?.provider ?? null,
     sourceFormat: selected.data?.metadata?.source_type ?? selected.type ?? null,
-    status: config.kind === 'standings' ? (standingsCount > 0 ? 'complete' : 'pending') : (result.podium.length === 3 && result.hasThirdMatch && !result.thirdMissing ? 'complete' : 'pending'),
+    status: config.kind === 'standings' ? (setting?.finished && result.podium.length === 3 ? 'complete' : 'pending') : (result.podium.length === 3 && result.hasThirdMatch && !result.thirdMissing ? 'complete' : 'pending'),
     enabled: setting?.enabled ?? null,
     finished: setting?.finished ?? null,
     kind: config.kind,

@@ -163,11 +163,15 @@ describe('season history preview production cache compatibility', () => {
       synced_at: '2026-12-03T23:20:00Z',
       data: { classificacao: { grupos: { geral: [{ nome: 'Equipe 1' }, { nome: 'Equipe 2' }] } } },
     }));
-    const preview = buildSeasonHistoryPreview(2026, snapshots);
+    const settings = ['a', 'b', 'c'].map((serie) => ({
+      slug: `brasileirao-serie-${serie}`, enabled: true, finished: true,
+    }));
+    const preview = buildSeasonHistoryPreview(2026, snapshots, settings);
     for (const slug of ['brasileirao-serie-a', 'brasileirao-serie-b', 'brasileirao-serie-c']) {
       const tournament = preview.tournaments.find(item => item.slug === slug)!;
-      expect(tournament.status).toBe('complete');
+      expect(tournament.status).toBe('pending');
       expect(tournament.standingsCount).toBe(2);
+      expect(tournament.podium).toHaveLength(0);
     }
   });
 
@@ -202,6 +206,56 @@ describe('season history preview production cache compatibility', () => {
     expect(tournament.podium.map(item => item.teamName)).toEqual([
       'Exterminador de Patos 40', 'FONTINHA FC', "Kariri's F.C",
     ]);
+  });
+
+  it('derives the Brasileirão A/B/C podium using the same tiebreak order as the frontend', () => {
+    const snapshots: CacheSnapshot[] = ['a', 'b', 'c'].map((serie) => ({
+      cache_key: `shadow/brasileirao_serie_${serie}/2026`,
+      type: `shadow_brasileirao_serie_${serie}`,
+      synced_at: '2026-12-04T10:00:00Z',
+      data: {
+        classificacao: { grupos: { geral: [
+          { teamName: 'Equipe C', points: 70, wins: 20, goalDiff: 30, goalsFor: 100, position: 3 },
+          { teamName: 'Equipe A', points: 75, wins: 21, goalDiff: 25, goalsFor: 90, position: 1 },
+          { teamName: 'Equipe B', points: 75, wins: 22, goalDiff: 10, goalsFor: 80, position: 2 },
+          { teamName: 'Equipe D', points: 60, wins: 18, goalDiff: 20, goalsFor: 75, position: 4 },
+        ] } },
+        dados_externos: { rows: [
+          ['Equipe A', '101', '', 'https://example.com/a.png'],
+          ['Equipe B', '102', '', 'https://example.com/b.png'],
+          ['Equipe C', '103', '', 'https://example.com/c.png'],
+        ] },
+      },
+    }));
+
+    const settings = ['a', 'b', 'c'].map((serie) => ({
+      slug: `brasileirao-serie-${serie}`, enabled: true, finished: true,
+    }));
+    const preview = buildSeasonHistoryPreview(2026, snapshots, settings);
+    for (const slug of ['brasileirao-serie-a', 'brasileirao-serie-b', 'brasileirao-serie-c']) {
+      const tournament = preview.tournaments.find(item => item.slug === slug)!;
+      expect(tournament.status).toBe('complete');
+      expect(tournament.standingsCount).toBe(4);
+      expect(tournament.podium.map(entry => entry.teamName)).toEqual(['Equipe B', 'Equipe A', 'Equipe C']);
+      expect(tournament.podium.map(entry => entry.position)).toEqual([1, 2, 3]);
+      expect(tournament.podium[0].badgeUrl).toBe('https://example.com/b.png');
+    }
+  });
+
+  it('does not confirm a Brasileirão podium when fewer than three valid teams exist', () => {
+    const preview = buildSeasonHistoryPreview(2026, [{
+      cache_key: 'shadow/brasileirao_serie_a/2026',
+      type: 'shadow_brasileirao_serie_a',
+      synced_at: null,
+      data: { classificacao: { grupos: { geral: [
+        { teamName: 'Equipe A', points: 75, wins: 21, goalDiff: 25, goalsFor: 90 },
+        { teamName: 'Equipe B', points: 70, wins: 20, goalDiff: 30, goalsFor: 100 },
+      ] } } },
+    }], [{ slug: 'brasileirao-serie-a', enabled: true, finished: true }]);
+    const tournament = preview.tournaments.find(item => item.slug === 'brasileirao-serie-a')!;
+    expect(tournament.status).toBe('pending');
+    expect(tournament.podium).toHaveLength(0);
+    expect(tournament.warnings.some(warning => warning.includes('três equipes válidas'))).toBe(true);
   });
 
   it('uses administrator-confirmed Cartola IDs when team names changed during the season', () => {
