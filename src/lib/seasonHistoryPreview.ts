@@ -293,16 +293,21 @@ function tournamentPreview(
   const standingsRows = selected.data?.standings?.grupos?.geral ?? selected.data?.classificacao?.grupos?.geral ?? selected.data?.classificacao?.rows ?? [];
   const normalizedStandingsRows = Array.isArray(standingsRows) ? standingsRows : [];
   const standingsCount = normalizedStandingsRows.length;
+  const standingsPodium = config.kind === 'standings'
+    ? buildStandingsPodium(normalizedStandingsRows, selected.data)
+    : [] as PreviewPodiumEntry[];
   const result = config.kind === 'knockout' && knockoutFormat
     ? buildPodium(selected.data, finalMatches, knockoutFormat)
     : {
-        podium: config.kind === 'standings' ? buildStandingsPodium(normalizedStandingsRows, selected.data) : [] as PreviewPodiumEntry[],
+        podium: setting?.finished ? standingsPodium : [] as PreviewPodiumEntry[],
         unresolved: null,
         thirdMissing: false,
         hasThirdMatch: false,
       };
   if (config.kind === 'standings') {
-    if (result.podium.length !== 3) {
+    if (!setting?.finished) {
+      warnings.push('A classificação está disponível, mas o torneio não está marcado como finalizado; o pódio não será confirmado.');
+    } else if (result.podium.length !== 3) {
       warnings.push('A classificação da série não possui três equipes válidas para confirmar o pódio.');
     }
   } else {
@@ -323,7 +328,7 @@ function tournamentPreview(
     sourceSyncedAt: selected.synced_at,
     sourceProvider: selected.data?.metadata?.provider ?? null,
     sourceFormat: selected.data?.metadata?.source_type ?? selected.type ?? null,
-    status: config.kind === 'standings' ? (result.podium.length === 3 ? 'complete' : 'pending') : (result.podium.length === 3 && result.hasThirdMatch && !result.thirdMissing ? 'complete' : 'pending'),
+    status: config.kind === 'standings' ? (setting?.finished && result.podium.length === 3 ? 'complete' : 'pending') : (result.podium.length === 3 && result.hasThirdMatch && !result.thirdMissing ? 'complete' : 'pending'),
     enabled: setting?.enabled ?? null,
     finished: setting?.finished ?? null,
     kind: config.kind,
