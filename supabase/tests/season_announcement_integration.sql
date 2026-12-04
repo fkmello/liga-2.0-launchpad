@@ -13,16 +13,14 @@ CREATE TABLE IF NOT EXISTS public.tournament_sync_state (
 INSERT INTO public.tournament_sync_state (league, season, current_round, market_status)
 VALUES ('brasileirao_serie_a', 2026, 38, 6);
 
+-- First authenticated participant creates the shared 2026/2027 message.
 SET ROLE authenticated;
 DO $body$
 DECLARE
   v_announcement record;
-  v_count integer;
 BEGIN
   PERFORM set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
-
-  SELECT * INTO v_announcement
-    FROM public.get_or_create_season_announcement();
+  SELECT * INTO v_announcement FROM public.get_or_create_season_announcement();
 
   IF v_announcement.season_year <> 2026 OR v_announcement.next_year <> 2027 THEN
     RAISE EXCEPTION 'FAIL: first announcement did not use the stored 2026 season';
@@ -31,20 +29,42 @@ BEGIN
      OR v_announcement.message NOT LIKE '%rodada 2027%' THEN
     RAISE EXCEPTION 'FAIL: announcement message has incorrect years';
   END IF;
+  IF has_table_privilege(current_user, 'public.season_announcements', 'INSERT') THEN
+    RAISE EXCEPTION 'FAIL: authenticated users can write announcements directly';
+  END IF;
+END
+$body$;
+RESET ROLE;
 
-  -- A new finalized season creates its own announcement.
-  UPDATE public.tournament_sync_state SET season = 2027;
-  SELECT * INTO v_announcement
-    FROM public.get_or_create_season_announcement();
+-- A new season is reflected in the trusted sync state by the sync process.
+UPDATE public.tournament_sync_state SET season = 2027;
+
+-- A second authenticated participant gets the new season's message.
+SET ROLE authenticated;
+DO $body$
+DECLARE
+  v_announcement record;
+BEGIN
+  PERFORM set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
+  SELECT * INTO v_announcement FROM public.get_or_create_season_announcement();
 
   IF v_announcement.season_year <> 2027 OR v_announcement.next_year <> 2028 THEN
     RAISE EXCEPTION 'FAIL: next season announcement did not advance to 2027/2028';
   END IF;
+END
+$body$;
+RESET ROLE;
 
-  -- Re-reading an earlier season must not overwrite its original text.
-  UPDATE public.tournament_sync_state SET season = 2026;
-  SELECT * INTO v_announcement
-    FROM public.get_or_create_season_announcement();
+-- Re-reading the original season returns its original frozen message.
+UPDATE public.tournament_sync_state SET season = 2026;
+SET ROLE authenticated;
+DO $body$
+DECLARE
+  v_announcement record;
+  v_count integer;
+BEGIN
+  PERFORM set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
+  SELECT * INTO v_announcement FROM public.get_or_create_season_announcement();
 
   IF v_announcement.season_year <> 2026 OR v_announcement.next_year <> 2027
      OR v_announcement.message NOT LIKE '%temporada 2026%'
@@ -55,10 +75,6 @@ BEGIN
   SELECT count(*) INTO v_count FROM public.season_announcements;
   IF v_count <> 2 THEN
     RAISE EXCEPTION 'FAIL: expected one shared announcement per season, got %', v_count;
-  END IF;
-
-  IF has_table_privilege(current_user, 'public.season_announcements', 'INSERT') THEN
-    RAISE EXCEPTION 'FAIL: authenticated users can write announcements directly';
   END IF;
 END
 $body$;
