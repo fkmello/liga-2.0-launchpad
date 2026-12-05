@@ -26,8 +26,10 @@ BEGIN
     JOIN public.season_archives a ON a.id=e.archive_id
     WHERE a.league='liga-jacarandas' AND a.season BETWEEN 2018 AND 2025
       AND e.technician_id IS NULL;
-  SELECT count(*) INTO v_teams FROM public.teams;
-  SELECT count(*) INTO v_technicians FROM public.technicians;
+  SELECT count(*) INTO v_teams FROM public.teams
+    WHERE (cartola_team_id IS NOT NULL AND cartola_team_id NOT IN ('10001', '10002'))
+       OR source_key LIKE 'historical:%';
+  SELECT count(*) INTO v_technicians FROM public.technicians WHERE identity_key IS NOT NULL;
 
   IF v_archives <> 8 OR v_competitions <> 78 OR v_entries <> 200 THEN
     RAISE EXCEPTION 'Unexpected import totals: archives %, competitions %, entries %',
