@@ -24,7 +24,7 @@ for (const entry of entries) {
 
 const q = (value) => value == null ? "NULL" : "'" + String(value).replaceAll("'", "''") + "'";
 const n = (value) => String(Number(value));
-const values = (rows, fields) => rows.map((row) => "(" + fields.map((field) => field(row)).join(", ") + ")").join(",\n");
+const values = (rows, render) => rows.map((row) => "(" + render(row) + ")").join(",\n");
 
 const seasons = [...new Set(dataset.season_competitions.map((c) => c.season))].sort((a, b) => a - b);
 const competitions = dataset.season_competitions;
