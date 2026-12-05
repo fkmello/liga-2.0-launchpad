@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Users } from 'lucide-react';
 import AppLayout from '@/components/layout/AppLayout';
 import { supabase } from '@/integrations/supabase/client';
 import { Archive, CalendarDays, Loader2, Trophy, Medal, AlertCircle } from 'lucide-react';
@@ -131,6 +133,15 @@ const SeasonHistory = () => {
             <p className="text-sm text-muted-foreground">Temporadas arquivadas da Liga Jacarandás</p>
           </div>
         </header>
+
+        <div className="grid grid-cols-2 gap-2">
+          <Link to="/history/records" className="flex items-center justify-center gap-2 rounded-lg border bg-card p-3 text-sm font-medium transition-colors hover:border-primary">
+            <Users className="h-4 w-4 text-primary" /> Técnicos e equipes
+          </Link>
+          <div className="flex items-center justify-center rounded-lg border bg-card p-3 text-xs text-muted-foreground">
+            Consulta histórica · 2018–2026
+          </div>
+        </div>
 
         {loading ? (
           <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
