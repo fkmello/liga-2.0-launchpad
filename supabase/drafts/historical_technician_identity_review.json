@@ -1,0 +1,190 @@
+{
+  "format_version": 1,
+  "status": "reviewed_confirmed_links_only",
+  "scope": "Identity links explicitly confirmed by the user; this file is not an import and does not alter 2026.",
+  "rules": [
+    "Do not merge technicians by name similarity alone.",
+    "A Cartola team ID identifies a team, not necessarily the technician who manages it.",
+    "The same technician may own/manage multiple teams; each team remains a separate identity.",
+    "Unconfirmed technician_id values remain null during the first historical import."
+  ],
+  "confirmed_technician_identities": [
+    {
+      "identity_key": "francisco_camello",
+      "canonical_display_name": "Francisco Camello",
+      "confirmed_team_ids": [
+        "5085032",
+        "13212913"
+      ],
+      "historical_team_names": [
+        "Kamellouco FC",
+        "SC JACARANDAS"
+      ],
+      "current_reference_2026": [
+        "Kamellouco FC",
+        "SC JACARANDAS"
+      ],
+      "note": "Duas equipes diferentes, mesmo técnico."
+    },
+    {
+      "identity_key": "dayvson_soares",
+      "canonical_display_name": "Dayvson Soares",
+      "confirmed_team_ids": [
+        "612593",
+        "5698634"
+      ],
+      "historical_team_names": [
+        "Ousadia Sport C.",
+        "E.C. Águia Negra RB"
+      ],
+      "current_reference_2026": [
+        "Ousadia Sport C.",
+        "E.C. Águia Negra RB"
+      ],
+      "note": "Duas equipes diferentes, mesmo técnico."
+    },
+    {
+      "identity_key": "jandeilson",
+      "canonical_display_name": "Jandeilson",
+      "confirmed_team_ids": [
+        "13988759",
+        "26425633"
+      ],
+      "historical_team_names": [
+        "SJE UNITED",
+        "SJE CITY"
+      ],
+      "current_reference_2026": [
+        "SJE CITY"
+      ],
+      "note": "Duas equipes diferentes, mesmo técnico."
+    },
+    {
+      "identity_key": "ezer",
+      "canonical_display_name": "Ezer",
+      "confirmed_team_ids": [
+        "18295318",
+        "13986242"
+      ],
+      "historical_team_names": [
+        "EzerFC"
+      ],
+      "current_reference_2026": [
+        "FCEzer"
+      ],
+      "note": "O técnico de EzerFC em 2021 é o mesmo de FCEzer em 2026; equipes diferentes."
+    },
+    {
+      "identity_key": "jordan_lopes",
+      "canonical_display_name": "Jordan Lopes",
+      "confirmed_team_ids": [
+        "26208131",
+        "50145709"
+      ],
+      "historical_team_names": [
+        "Exterminador de Patos 01"
+      ],
+      "current_reference_2026": [
+        "Exterminador de Patos 40"
+      ],
+      "note": "Mesmo técnico; equipes diferentes."
+    },
+    {
+      "identity_key": "markos",
+      "canonical_display_name": "Markos",
+      "confirmed_team_ids": [
+        "12052527",
+        "44572319"
+      ],
+      "historical_team_names": [
+        "Marfirma EC",
+        "T3N3BROSO EC"
+      ],
+      "current_reference_2026": [],
+      "note": "Mesmo técnico; equipes diferentes."
+    },
+    {
+      "identity_key": "joao_kennedy",
+      "canonical_display_name": "João Kennedy",
+      "confirmed_name_variants": [
+        "João"
+      ],
+      "confirmed_team_ids": [
+        "13575192",
+        "51044468"
+      ],
+      "historical_team_names": [
+        "Brutalsportclub"
+      ],
+      "current_reference_2026": [
+        "JkTrimundial"
+      ],
+      "note": "Mesmo técnico; equipe diferente em 2026. A referência de 2026 o identifica como João."
+    }
+  ],
+  "team_identity_confirmations": [
+    {
+      "cartola_team_id": "1090533",
+      "historical_names": [
+        {
+          "season": 2020,
+          "name": "S.C. CHOPP PIZZA"
+        },
+        {
+          "season": 2025,
+          "name": "S.C. CHOPP PIZZA"
+        }
+      ],
+      "current_name_2026": "SAF CHOPP PIZZA",
+      "note": "Mesmo ID de equipe; somente o nome mudou."
+    },
+    {
+      "cartola_team_id": "2707330",
+      "historical_names": [
+        {
+          "season": 2023,
+          "name": "PORCO DOIDO OPRESSOR 23"
+        },
+        {
+          "season": 2025,
+          "name": "PORCOOPRESSOR25"
+        }
+      ],
+      "current_name_2026": "PORCOOPRESSOR26",
+      "note": "Mesmo ID de equipe; os nomes mudaram."
+    },
+    {
+      "cartola_team_id": "2432542",
+      "historical_names": [
+        {
+          "season": 2019,
+          "name": "Jokers United"
+        }
+      ],
+      "current_name_2026": "Jokers United",
+      "note": "A equipe tem o mesmo ID. A grafia histórica Leo Cominote e a referência Leonardo Cominoti não devem ser fundidas como técnico sem confirmação específica."
+    }
+  ],
+  "pending_technician_identity_review": [
+    {
+      "candidate": "Leo Cominote / Leonardo Cominoti",
+      "related_team_id": "2432542",
+      "reason": "Mesmo ID de equipe, mas variação de nome do técnico não foi confirmada explicitamente."
+    },
+    {
+      "candidate": "Thiago Bento",
+      "related_team_id": "25290974",
+      "reason": "Bento FC 2019 e bewnto2020 têm o mesmo ID de equipe; continuidade do técnico não foi confirmada explicitamente."
+    },
+    {
+      "candidate": "Xandao",
+      "related_team_id": "2707330",
+      "reason": "Mesmo ID confirma continuidade da equipe, mas não prova por si só continuidade do técnico."
+    },
+    {
+      "candidate": "Marcão Pereira",
+      "related_team_id": "1090533",
+      "reason": "Mesmo ID confirma continuidade da equipe; a identidade do técnico ao longo das temporadas não deve ser inferida somente pelo nome."
+    }
+  ]
+}

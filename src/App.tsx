@@ -24,6 +24,7 @@ import AdminTournaments from "./pages/AdminTournaments";
 import AdminLeague from "./pages/AdminLeague";
 import AdminSeasonHistory from "./pages/AdminSeasonHistory";
 import SeasonHistory from "./pages/SeasonHistory";
+import HistoricalRecords from "./pages/HistoricalRecords";
 import Profile from "./pages/Profile";
 import LeagueSelect from "./pages/LeagueSelect";
 import ForgotPassword from "./pages/ForgotPassword";
@@ -118,6 +119,16 @@ const App = () => (
                   <ProtectedRoute>
                     <RequireLeague>
                       <SeasonHistory />
+                    </RequireLeague>
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/history/records"
+                element={
+                  <ProtectedRoute>
+                    <RequireLeague>
+                      <HistoricalRecords />
                     </RequireLeague>
                   </ProtectedRoute>
                 }
