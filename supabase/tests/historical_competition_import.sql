@@ -29,7 +29,8 @@ BEGIN
   SELECT count(*) INTO v_teams FROM public.teams
     WHERE (cartola_team_id IS NOT NULL AND cartola_team_id NOT IN ('10001', '10002'))
        OR source_key LIKE 'historical:%';
-  SELECT count(*) INTO v_technicians FROM public.technicians WHERE identity_key IS NOT NULL;
+  SELECT count(*) INTO v_technicians FROM public.technicians
+    WHERE identity_key IS NOT NULL AND identity_key <> 'confirmed:technician:one';
 
   IF v_archives <> 8 OR v_competitions <> 78 OR v_entries <> 200 THEN
     RAISE EXCEPTION 'Unexpected import totals: archives %, competitions %, entries %',
