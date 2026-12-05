@@ -21,6 +21,8 @@ jobs:
           node-version: 22
       - name: Validate historical competition podium dataset
         run: node supabase/tests/validate_historical_competition_podiums.mjs
+      - name: Check historical import generator syntax
+        run: node --check supabase/scripts/generate_historical_competition_import.mjs
       - name: Install dependencies
         run: npm install --no-package-lock --no-audit --no-fund
       - name: Run unit tests
