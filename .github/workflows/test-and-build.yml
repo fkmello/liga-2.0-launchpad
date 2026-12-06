@@ -15,10 +15,16 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+      - name: Check patch whitespace
+        run: git diff --check
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Validate historical competition podium dataset
+        run: node supabase/tests/validate_historical_competition_podiums.mjs
+      - name: Check historical import generator syntax
+        run: node --check supabase/scripts/generate_historical_competition_import.mjs
       - name: Install dependencies
         run: npm install --no-package-lock --no-audit --no-fund
       - name: Run unit tests
@@ -33,6 +39,8 @@ jobs:
         run: deno test supabase/functions/_shared/providers/cartola-brasileirao/adapter.test.ts
       - name: Type-check classic league Edge Function
         run: deno check supabase/functions/sync-classic-league/index.ts
+      - name: Type-check invite codes Edge Function
+        run: deno check supabase/functions/invite-codes/index.ts
 
   postgres-integration:
     runs-on: ubuntu-latest
@@ -66,3 +74,44 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d season_history_test -v ON_ERROR_STOP=1 -f supabase/tests/season_announcement_integration.sql
+      - name: Test historical competition records foundation and import
+        env:
+          PGPASSWORD: postgres
+        run: |
+          set -euo pipefail
+          createdb -h localhost -U postgres historical_records_test
+          psql -h localhost -U postgres -d historical_records_test -v ON_ERROR_STOP=1 -f supabase/tests/historical_league_records_foundation.sql
+          node supabase/scripts/generate_historical_competition_import.mjs > /tmp/historical_competition_import.sql
+          psql -h localhost -U postgres -d historical_records_test -v ON_ERROR_STOP=1 -f /tmp/historical_competition_import.sql
+          psql -h localhost -U postgres -d historical_records_test -v ON_ERROR_STOP=1 -f /tmp/historical_competition_import.sql
+          psql -h localhost -U postgres -d historical_records_test -v ON_ERROR_STOP=1 -f supabase/tests/historical_competition_import.sql
+
+      - name: Test invite redemption identity guard
+        env:
+          PGPASSWORD: postgres
+        run: |
+          set -euo pipefail
+          createdb -h localhost -U postgres invite_security_test
+          psql -h localhost -U postgres -d invite_security_test -v ON_ERROR_STOP=1 -f supabase/tests/redeem_invite_code_identity_guard.sql
+
+      - name: Test authorization helper identity guards
+        env:
+          PGPASSWORD: postgres
+        run: |
+          set -euo pipefail
+          createdb -h localhost -U postgres auth_helpers_test
+          psql -h localhost -U postgres -d auth_helpers_test -v ON_ERROR_STOP=1 -f supabase/tests/authorization_helper_identity_guards.sql
+
+  supabase-auth-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Install integration test dependencies
+        run: sudo apt-get update && sudo apt-get install -y jq postgresql-client
+      - name: Test real Auth JWT through Edge Function and PostgREST
+        run: bash supabase/tests/invite-codes-local-auth.integration.sh
