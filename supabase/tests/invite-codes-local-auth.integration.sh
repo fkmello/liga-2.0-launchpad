@@ -36,10 +36,9 @@ enabled = true
 site_url = "http://127.0.0.1:3000"
 additional_redirect_urls = ["http://127.0.0.1:3000"]
 jwt_expiry = 3600
-enable_signup = true
 
 [auth.email]
-enable_signup = true
+enabled = true
 double_confirm_changes = false
 enable_confirmations = false
 secure_password_change = false
@@ -150,7 +149,10 @@ supabase start
 
 # Read the local API URL and keys emitted by the CLI. This is a throwaway
 # local stack; no production URL, key, or project reference is used.
-eval "$(supabase status -o env | sed -E 's/^([A-Z_]+=)/export \\1/')"
+supabase status --env --output-format text > "$TMP/.env.local"
+set -a
+source "$TMP/.env.local"
+set +a
 : "${API_URL:?Supabase CLI did not return API_URL}"
 : "${ANON_KEY:?Supabase CLI did not return ANON_KEY}"
 : "${SERVICE_ROLE_KEY:?Supabase CLI did not return SERVICE_ROLE_KEY}"
