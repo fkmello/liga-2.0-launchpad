@@ -574,3 +574,26 @@ Os testes isolados verificam:
 - A validação cobre PostgreSQL isolado e type-check da Edge Function. Ainda não foi executado teste de integração com JWT real contra ambiente Supabase separado.
 - Nenhum SQL foi executado no Supabase de produção; nenhum grant/policy/função/conta/convite foi alterado remotamente; nenhuma Edge Function foi implantada.
 - Os dois SQLs continuam em `supabase/drafts`, não em `supabase/migrations`. A migration oficial só deve ser criada com `supabase migration new` em ambiente com CLI disponível, depois de revisar o estado final do CI e o plano de reconciliação do ledger.
+
+
+## Integração real de Auth JWT — validada em Supabase local isolado
+
+Data: 2026-12-06. Workflow run **47677228201** (run #437) terminou **success** nos três jobs: frontend/type-check, PostgreSQL integration e Supabase Auth integration.
+
+O novo teste `supabase/tests/invite-codes-local-auth.integration.sh`:
+- cria uma instância Supabase local descartável com CLI e Docker, sem linkar projeto remoto;
+- aplica somente schema mínimo de teste e a versão endurecida da RPC;
+- registra duas contas de teste pelo serviço Auth local e recebe access tokens reais assinados pelo Auth;
+- com JWT de A, chama diretamente a RPC pelo PostgREST indicando UUID de B: a API responde HTTP 403 com `INVITE_USER_ID_MISMATCH`;
+- confirma que a tentativa rejeitada não consumiu o convite;
+- chama a Edge Function real `invite-codes?action=redeem` com o JWT de A;
+- confirma sucesso e consulta diretamente o banco para verificar `used_by = A`, uma equipe vinculada a A e nenhuma equipe vinculada a B;
+- encerra e remove a instância local ao final.
+
+Resultado explícito do teste: **Local Supabase Auth + Edge Function + JWT-bound RPC integration: PASS**.
+
+A primeira execução desse teste identificou um problema de compatibilidade no modo de exportação de variáveis do CLI atual; o script foi ajustado para ler `supabase status --output-format json`. A execução seguinte passou. O teste também espera uma resposta da função (HTTP 500 para ação desconhecida) antes de enviar a requisição de resgate, evitando confundir um 502 do gateway com a função pronta.
+
+O commit seguinte acrescentou a chave pública no probe de prontidão. O workflow correspondente está em execução no momento desta atualização; a validação integral já foi aprovada no run #437 antes desse ajuste pequeno no probe.
+
+**Limites:** tudo ocorreu em stack local descartável com contas de teste. Nenhuma credencial real foi usada, nenhuma conta ou convite de produção foi alterado e nenhuma Edge Function foi implantada.
