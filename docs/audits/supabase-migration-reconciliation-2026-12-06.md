@@ -276,3 +276,43 @@ Conclusão: se executado quando não havia essa linha, o comando teria atualizad
 Nenhum dos quatro arquivos pode ser classificado com segurança como “executado” ou “não executado” usando apenas o estado atual. O DELETE, o reset de sincronização e a inserção condicional não devem ser reaplicados. O UPDATE do UUID zero não tem efeito útil demonstrável.
 
 Para a reconciliação do ledger, manter os quatro casos em estado **histórico indeterminado — não reaplicar**. Se o SQL original/log de implantação não estiver disponível, a decisão sobre registro do ledger precisa ser tomada em procedimento separado, explicitamente documentado e sem executar novamente essas operações.
+
+
+## Revisão integral dos reparos de cache e da função temporária (quarta etapa)
+
+Em 2026-12-06, os seis arquivos do Grupo C foram lidos integralmente na branch `main`. A consulta de produção foi somente de leitura. Os seis comandos apontam exclusivamente para a chave `shadow/brasileirao_serie_a/2026`; nenhum foi executado nesta investigação.
+
+### Detalhamento dos seis reparos
+
+1. `20260818194500_repair_r22.sql` — substitui integralmente o campo `data` por um grande JSON de cache da Série A 2026, com as fases das rodadas 1 a 38, placares e classificação. Atualiza `synced_at` para `now()`. É uma substituição ampla, não uma correção isolada da rodada 22.
+2. `20260818194539_3e29033c-823a-418e-b874-05f2fbe0ef30.sql` — altera o JSON existente com `jsonb_set`, corrigindo a fase `rodada_22` e o campo `classificacao`. Mantém o restante do cache.
+3. `20260818204600_repair_r22_final.sql` — também substitui integralmente `data` por um JSON completo das rodadas 1 a 38 e classificação. É outra versão ampla do snapshot, posterior à primeira.
+4. `20260818204954_b05407b7-a680-4fd2-973e-cab5566a35f5.sql` — corrige especificamente `fases.rodada_22` e substitui o array `matches` da classificação. O JSON contém uma chave `text` no lugar de `team` para o registro de E.C. Águia Negra RB; não se deve presumir que essa versão seja a final correta.
+5. `20260818222053_b8fef084-8073-42bb-894f-28dd87a065c5.sql` — corrige os números de gols pró/contra e saldo de Kamellouco FC no array `classificacao.grupos.geral`, e altera o hash de metadados usando `md5(random()::text)`.
+6. `20260818222637_6a50d894-4fde-4e12-9f22-05adbc8f5450.sql` — substitui integralmente o array `classificacao.grupos.geral` pelos 20 registros com os valores corrigidos e também gera novo hash aleatório.
+
+**Conclusão:** são reparos sequenciais e sobrepostos sobre um cache operacional de 2026. Reexecutá-los agora poderia sobrescrever o cache mais recente, reintroduzir placares/classificação de um estágio anterior ou alterar metadados de sincronização. Permanecem classificados como **histórico indeterminado — não reaplicar**. O fato de o cache atual estar correto não permite provar quais desses SQLs foram executados nem a ordem exata em que o estado final foi produzido.
+
+### Verificação atual do cache
+
+Consulta somente de leitura executada em 2026-12-06:
+- existe exatamente uma linha para `shadow/brasileirao_serie_a/2026`;
+- `synced_at = 2026-12-03 23:20:38.46+00`.
+
+Esse timestamp posterior confirma que o cache foi atualizado após os reparos de agosto, mas não identifica qual reparo foi aplicado. Preservar o registro atual e não executar nenhum dos seis arquivos.
+
+### Função temporária de exportação de Auth
+
+Os dois arquivos foram lidos integralmente:
+- `20260827172520_bc489f2f-2f0c-43b7-a6de-956212679c99.sql` cria `public.__export_auth()`, função SQL `SECURITY DEFINER` que retorna dados de `auth.users` e `auth.identities` como JSON; revoga execução de `PUBLIC`, `anon` e `authenticated`, concedendo-a apenas a `service_role`.
+- `20260827173530_4804eb62-3dad-4a76-8963-1c35ab79f522.sql` remove a função com `DROP FUNCTION IF EXISTS`.
+
+Nova consulta read-only em 2026-12-06 retornou `to_regprocedure('public.__export_auth()') = NULL`. Portanto, a função não existe atualmente, em conformidade com o estado final esperado após a segunda migration. Como o primeiro SQL concede acesso a dados sensíveis de autenticação à função privilegiada, não há razão para recriá-la. Classificação: **par de migrations temporárias encerrado; não reaplicar**.
+
+## Conclusão da quarta etapa
+
+- Os seis reparos de cache foram inspecionados individualmente e confirmados como alterações direcionadas ao mesmo cache da Série A 2026.
+- Os dois SQLs temporários de Auth foram inspecionados; a função está ausente no banco.
+- Nenhuma migration foi aplicada, reparada ou marcada como executada.
+- Nenhum dado de 2026 foi alterado.
+- A reconciliação histórica desses oito arquivos permanece sem prova de execução; a decisão operacional é não reaplicar.
