@@ -521,3 +521,56 @@ Os quatro registros do ledger correspondem aos quatro arquivos pelo nome e pelos
 - Quatro divergências de timestamp: equivalência de efeitos confirmada; não reparar ledger automaticamente.
 - Segurança RPC: risco em `redeem_invite_code` documentado; correção SQL + Edge Function ainda não implementada.
 - Nenhuma alteração em produção foi realizada durante essas etapas.
+
+
+## Correção preparada para RPCs de autorização (oitava etapa)
+
+Data: 2026-12-06. A correção foi preparada somente na branch `feature/historical-league-records`, sem aplicar SQL ao projeto remoto.
+
+### Resgate de convites
+
+Arquivos:
+- `supabase/drafts/redeem_invite_code_identity_guard.sql`
+- `supabase/tests/redeem_invite_code_identity_guard.sql`
+- `supabase/functions/invite-codes/index.ts`
+
+Mudanças preparadas:
+- A função `public.redeem_invite_code(text,uuid)` agora rejeita a operação se `auth.uid()` for NULL ou se `p_user_id` for diferente de `auth.uid()`. A validação ocorre antes de consultar/travar/consumir o código.
+- A função continua `SECURITY DEFINER`, necessário para executar as gravações protegidas, mas usa `search_path = ''` e referências qualificadas.
+- EXECUTE é revogado de PUBLIC, anon e service_role; concedido a authenticated.
+- A Edge Function continua verificando o JWT e obtendo o UUID por `getClaims`, mas a chamada RPC de resgate agora usa cliente request-scoped com a chave pública e o mesmo header Authorization do usuário.
+- As operações administrativas de gerar e listar convites continuam usando service_role, sem alteração no seu comportamento.
+- A Edge Function trata a rejeição de identidade como HTTP 403.
+
+Testes PostgreSQL isolados cobrem:
+- tentativa de resgate de usuário A para UUID de B, sem consumir o código nem criar equipe para B;
+- resgate válido de A para A, incluindo o vínculo de equipe e `used_by`;
+- usuário que já possui equipe não consome outro convite;
+- código expirado, inexistente e já utilizado;
+- chamada sem identidade autenticada.
+
+### Helpers de autorização
+
+Arquivos:
+- `supabase/drafts/authorization_helper_identity_guards.sql`
+- `supabase/tests/authorization_helper_identity_guards.sql`
+
+A inspeção das policies confirmou que `has_role`, `is_admin` e `is_staff` são dependências de várias policies RLS em `public` e `storage`, além de chamadas internas em `archive_season_history` e no trigger `prevent_profile_financial_self_update`. Por isso, não foram movidas para schema privado nem tiveram EXECUTE removido de authenticated.
+
+A correção proposta mantém as assinaturas e os grants necessários, mas cada helper retorna false quando o UUID recebido não corresponde a `auth.uid()`. Também usa `search_path = ''` e referências qualificadas. Isso preserva as policies que passam `auth.uid()`, mas impede a consulta direta do papel de UUIDs arbitrários.
+
+Os testes isolados verificam:
+- admin continua reconhecido como admin/staff;
+- moderator continua reconhecido como staff/moderator;
+- usuário não consegue consultar os papéis de outro UUID;
+- chamadas sem UID autenticado retornam false;
+- anon não pode executar os helpers e authenticated mantém EXECUTE para uso pelas policies.
+
+### CI e limites
+
+- Workflow run **47673765646**: os testes de resgate passaram após correção da ordem dos cenários no teste (a primeira execução revelou que o bloqueio de usuário com equipes ocorre antes da validação de código expirado; a ordem foi ajustada para testar cada regra isoladamente).
+- Workflow run **47673860540**: job PostgreSQL terminou **success**, incluindo a fundação/importação histórica, teste de resgate e teste dos helpers de autorização.
+- No momento da atualização deste documento, o job de testes/build frontend ainda estava em execução; seu resultado deve ser conferido antes de considerar o CI completo.
+- A validação cobre PostgreSQL isolado e type-check da Edge Function. Ainda não foi executado teste de integração com JWT real contra ambiente Supabase separado.
+- Nenhum SQL foi executado no Supabase de produção; nenhum grant/policy/função/conta/convite foi alterado remotamente; nenhuma Edge Function foi implantada.
+- Os dois SQLs continuam em `supabase/drafts`, não em `supabase/migrations`. A migration oficial só deve ser criada com `supabase migration new` em ambiente com CLI disponível, depois de revisar o estado final do CI e o plano de reconciliação do ledger.
