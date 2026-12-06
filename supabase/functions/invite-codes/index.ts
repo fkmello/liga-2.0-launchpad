@@ -165,6 +165,12 @@ serve(async (req) => {
       if (error) {
         // Parse specific error messages from the function
         const msg = error.message || '';
+        if (msg.includes('INVITE_USER_ID_MISMATCH')) {
+          return new Response(JSON.stringify({ error: 'Não foi possível confirmar a conta do resgate.' }), {
+            status: 403,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
+        }
         if (msg.includes('USER_ALREADY_HAS_TEAMS')) {
           return new Response(JSON.stringify({ error: 'Você já possui times vinculados.' }), {
             status: 400,
