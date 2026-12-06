@@ -39,6 +39,8 @@ jobs:
         run: deno test supabase/functions/_shared/providers/cartola-brasileirao/adapter.test.ts
       - name: Type-check classic league Edge Function
         run: deno check supabase/functions/sync-classic-league/index.ts
+      - name: Type-check invite codes Edge Function
+        run: deno check supabase/functions/invite-codes/index.ts
 
   postgres-integration:
     runs-on: ubuntu-latest
@@ -83,3 +85,11 @@ jobs:
           psql -h localhost -U postgres -d historical_records_test -v ON_ERROR_STOP=1 -f /tmp/historical_competition_import.sql
           psql -h localhost -U postgres -d historical_records_test -v ON_ERROR_STOP=1 -f /tmp/historical_competition_import.sql
           psql -h localhost -U postgres -d historical_records_test -v ON_ERROR_STOP=1 -f supabase/tests/historical_competition_import.sql
+
+      - name: Test invite redemption identity guard
+        env:
+          PGPASSWORD: postgres
+        run: |
+          set -euo pipefail
+          createdb -h localhost -U postgres invite_security_test
+          psql -h localhost -U postgres -d invite_security_test -v ON_ERROR_STOP=1 -f supabase/tests/redeem_invite_code_identity_guard.sql
