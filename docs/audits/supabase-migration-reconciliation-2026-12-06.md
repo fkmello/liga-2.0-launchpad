@@ -597,3 +597,86 @@ A primeira execução desse teste identificou um problema de compatibilidade no 
 O commit seguinte acrescentou a chave pública no probe de prontidão. O workflow correspondente está em execução no momento desta atualização; a validação integral já foi aprovada no run #437 antes desse ajuste pequeno no probe.
 
 **Limites:** tudo ocorreu em stack local descartável com contas de teste. Nenhuma credencial real foi usada, nenhuma conta ou convite de produção foi alterado e nenhuma Edge Function foi implantada.
+
+
+## Revalidação do ledger e plano de reconciliação — 2026-12-06, 17:18 BRT
+
+Foi feita uma nova leitura do projeto e do repositório antes de decidir qualquer alteração.
+
+### Estado atual confirmado
+
+- Projeto Supabase `qibuwyrzeqazafknkiqm`: `ACTIVE_HEALTHY`, PostgreSQL 17.6.1.
+- Ledger remoto continua com **8 registros**, exatamente:
+  - `20260827184155`
+  - `20261107154400`
+  - `20261203214952`
+  - `20261204004031`
+  - `20261204004051`
+  - `20261204114211`
+  - `20261204141324`
+  - `20261204141346`
+- Diretório `supabase/migrations` da branch `main`: **40 arquivos**.
+- PR #46 permanece aberta, Draft, não merged.
+- Nenhuma alteração foi feita no banco remoto durante esta revalidação.
+
+A nova consulta confirma que a fotografia do ledger descrita nas seções anteriores permanece atual: quatro versões coincidem exatamente, quatro têm mesmo nome lógico mas versão diferente e 32 arquivos locais não têm correspondência de versão no ledger.
+
+### Plano seguro — não reparar o ledger agora
+
+A documentação oficial atual do Supabase explica que `migration repair` altera somente a tabela de histórico e não executa/reverte o SQL. Por isso, só deve ser usada quando há evidência suficiente de que o efeito completo da migration já está presente. A mesma documentação orienta comparar `supabase migration list --remote` e usar `db pull --remote` para capturar o estado remoto quando há mudanças fora do fluxo versionado.
+
+Neste projeto, **não é seguro marcar os 32 arquivos como aplicados em lote**: há migrations com operações de dados, exclusões e correções de cache histórico. Também não é seguro executar `db push`, pois ele tentaria aplicar arquivos ausentes do ledger em ordem de timestamp, inclusive SQL que pode conflitar com objetos existentes ou reescrever cache de 2026.
+
+#### Etapa 1 — preservar e alinhar os quatro timestamps divergentes
+
+As quatro migrations divergentes têm efeitos remotos correspondentes, mas as versões locais não são iguais às versões registradas no banco. A solução preferida para avaliação é alinhar os nomes/versões locais às versões efetivamente registradas, preservando o SQL byte a byte, após confirmar que:
+- cada versão remota representa exatamente o arquivo local correspondente;
+- não há colisão com outro arquivo local;
+- não existe diferença de conteúdo entre a migration originalmente executada e o arquivo versionado.
+
+Nenhum rename foi feito nesta etapa. O alinhamento precisa ser revisado como alteração Git isolada, sem tocar no ledger remoto.
+
+#### Etapa 2 — não reexecutar migrations históricas perigosas
+
+Os quatro arquivos de operações de dados, seis reparos do cache da Série A 2026 e duas migrations temporárias de exportação Auth permanecem excluídos de qualquer tentativa de reexecução. Para as 20 migrations estruturais/segurança, a presença atual dos objetos é evidência de estado, mas não prova suficiente de execução individual; a cadeia de dependências e possíveis substituições deve ser mantida documentada.
+
+#### Etapa 3 — reconstruir uma base versionada sem falsificar o histórico
+
+A alternativa tecnicamente mais limpa, caso a reconciliação individual não seja demonstrável, é preparar um **baseline/snapshot do schema remoto atual** em ambiente local e validar que ele recria a estrutura sem depender das migrations antigas. O histórico antigo deve permanecer preservado no Git (em diretório de arquivo separado, se necessário), mas fora da sequência ativa que o CLI aplica. Essa estratégia exige:
+- dump de schema atual com CLI v3 e revisão manual;
+- teste de bootstrap em banco local vazio;
+- confirmação de inclusão de policies, triggers, grants, extensões e objetos relevantes;
+- tratamento explícito dos oito registros históricos que já estão no ledger;
+- baseline com versão posterior à última versão remota, registrada como aplicada somente depois de comprovar que representa exatamente o estado remoto;
+- nenhum seed ou dump de dados de produção aplicado no ambiente de teste.
+
+Essa estratégia é uma proposta, não uma operação iniciada. Não foi criada migration baseline, não foram movidos arquivos e nenhum registro foi reparado.
+
+#### Etapa 4 — nova fundação histórica e segurança
+
+Somente após resolver a estratégia de baseline/reconciliação:
+- criar migration oficial usando `supabase migration new` no ambiente Windows do usuário (CLI disponível lá);
+- incorporar a fundação histórica e os dois hardenings RPC, após revisão integrada;
+- testar tudo em PostgreSQL local vazio e na integração Auth local;
+- executar diff/advisors e revisar RLS/grants;
+- preparar uma sequência de implantação separada para schema, importação 2018–2025 e Edge Function;
+- pedir autorização específica antes de qualquer execução remota, merge ou deploy.
+
+### Observação de versão do CLI
+
+O CLI disponível no computador do usuário foi identificado anteriormente como **3.5.0**. A documentação oficial de migração para CLI v3, atualizada em 20/11/2026, confirma que comandos de banco usam alvo local por padrão e exigem `--remote` para o projeto hospedado; alterações remotas também exigem confirmação. Para qualquer execução futura, usar `supabase migration list --remote` e nunca depender de flags antigas `--linked`/ `--project-ref`. Não executar `db push` até a reconciliação estar aprovada.
+
+### CI após os últimos ajustes do teste JWT
+
+- Workflow run **47677377685 (#438)**: os três jobs terminaram **success**.
+- Workflow run **47677448287 (#439)**: os três jobs terminaram **success**.
+- Portanto, a branch atual foi validada após o ajuste do probe de prontidão da Edge Function.
+- A integração JWT real segue aprovada em stack local descartável; nenhum teste conectou ao banco de produção.
+
+### Estado final desta etapa
+
+- Ledger remoto lido novamente: 8 registros, sem alteração.
+- Migrations locais: 40 arquivos, sem alteração.
+- Não executados: `migration repair`, `db push`, `db pull`, `apply_migration`, deploy de Edge Function ou merge.
+- Não alterados: dados, schema, cache, convites e arquivo 2026 de produção.
+- Próxima ação técnica segura: preparar e revisar a estratégia de baseline/reconciliação em uma branch isolada, sem executar operações remotas.
