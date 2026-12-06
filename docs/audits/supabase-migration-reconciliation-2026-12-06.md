@@ -374,3 +374,77 @@ Os 20 arquivos foram revisados e agrupados em cadeias de evolução. As evidênc
 Decisão mantida: **não reaplicar e não marcar em lote como aplicada**. Para reconciliação, recuperar os SQLs exatos de implantação quando possível; caso contrário, documentar equivalência de estado e tratar o ledger em procedimento controlado, sem executar novamente operações antigas.
 
 **Nota de segurança pendente:** revisar separadamente a autorização de `redeem_invite_code` para impedir que um usuário autenticado forneça o UUID de outra conta.
+
+
+## Investigação aprofundada da segurança de funções RPC (sexta etapa)
+
+Data: 2026-12-06. Foram lidos os arquivos `src/pages/Register.tsx`, `src/pages/Login.tsx`, `src/contexts/AuthContext.tsx` e `supabase/functions/invite-codes/index.ts`; consultadas as definições e permissões das funções no banco; e executados os Security Advisors do Supabase. Nenhuma função ou permissão foi alterada.
+
+### Fluxo real de cadastro e resgate do convite
+
+1. `Register.tsx` chama a Edge Function `invite-codes?action=validate` sem sessão para validar o código.
+2. Depois cria a conta via Supabase Auth e grava o código em `localStorage` como `pending_invite_code`.
+3. Após o login, `Login.tsx` recupera o código e chama `invite-codes?action=redeem`, enviando o access token do usuário.
+4. A Edge Function valida o JWT com `auth.getClaims(token)` e obtém o UUID autenticado.
+5. Em seguida, a Edge Function usa um cliente com `SUPABASE_SERVICE_ROLE_KEY` para chamar `adminClient.rpc('redeem_invite_code', { p_code, p_user_id: userId })`.
+
+Esse caminho normal usa o UUID obtido do token, não um UUID arbitrário enviado pelo navegador. Entretanto, a função SQL está no schema exposto `public` e possui EXECUTE concedido a `authenticated`. Um usuário pode tentar chamar diretamente `POST /rest/v1/rpc/redeem_invite_code`, ignorando a Edge Function e enviando qualquer `p_user_id`. A função SQL atual não compara o parâmetro com `auth.uid()`.
+
+### Evidência direta no banco
+
+Consulta read-only em 2026-12-06 confirmou para `public.redeem_invite_code(text,uuid)`:
+- owner: `postgres`;
+- `SECURITY DEFINER = true`;
+- `EXECUTE`: permitido a `authenticated` e `service_role`;
+- `EXECUTE`: negado a `anon`;
+- corpo não valida `p_user_id = auth.uid()`;
+- corpo verifica se o usuário informado já tem equipes, bloqueia código inexistente/usado/expirado, consome o código e insere as equipes para o UUID informado.
+
+**Avaliação:** vulnerabilidade de autorização BOLA/IDOR na RPC direta, limitada a quem consiga obter um código válido. Um usuário autenticado malicioso com um código válido pode tentar consumir esse código e vincular as equipes ao UUID de outra conta, inclusive impedindo o destinatário correto de resgatá-lo. Não foi executado teste de exploração, não há evidência de abuso e não se afirma que tenha ocorrido incidente. O fluxo normal pela Edge Function reduz a exposição acidental, mas não fecha a rota RPC direta.
+
+### Resultado dos Security Advisors
+
+O Advisor de segurança retornou seis funções `SECURITY DEFINER` executáveis por `authenticated` (todas com owner `postgres`), e nenhuma delas executável por `anon`:
+- `archive_season_history(jsonb)`
+- `get_or_create_season_announcement()`
+- `has_role(uuid,app_role)`
+- `is_admin(uuid)`
+- `is_staff(uuid)`
+- `redeem_invite_code(text,uuid)`
+
+As permissões foram confirmadas com `has_function_privilege`.
+
+Análise de cada grupo:
+- `archive_season_history(jsonb)`: o corpo valida `auth.uid()` e exige `public.is_admin(auth.uid())` antes de qualquer gravação. A autorização está dentro da função; o Advisor sinaliza a exposição SECURITY DEFINER, mas não foi identificado bypass equivalente ao parâmetro de usuário do resgate.
+- `get_or_create_season_announcement()`: exige usuário autenticado (`auth.uid() IS NOT NULL`) e apenas lê o estado da temporada/insere a mensagem de anúncio correspondente. A chamada autenticada parece fazer parte do uso normal do aplicativo; manter como ponto de revisão, não classificar como vulnerabilidade confirmada.
+- `has_role(uuid,app_role)`, `is_admin(uuid)` e `is_staff(uuid)`: recebem UUID arbitrário e retornam se aquele UUID possui uma função administrativa/moderadora. As policies atuais usam esses helpers para avaliar o usuário da sessão, mas a exposição como RPC permite também consultas diretas a UUIDs fornecidos pelo chamador. Isso cria um possível oráculo de enumeração de papéis, não uma concessão de papel nem, por si só, acesso administrativo. Recomenda-se retirar esses helpers do schema exposto (schema privado com grants mínimos) ou substituir por wrappers que derivem a identidade de `auth.uid()`, atualizando as policies de forma coordenada. Não revogar EXECUTE de forma isolada enquanto as policies dependerem dessas funções.
+- `redeem_invite_code(text,uuid)`: vulnerabilidade confirmada por inspeção do corpo e permissões, conforme descrito acima.
+
+O Advisor também sinalizou duas tabelas com RLS habilitado e sem policies:
+- `classic_league_round_snapshots`
+- `classic_league_team_round_points`
+
+Isso tende a bloquear acesso direto por `anon/authenticated`; pode ser intencional se o acesso for exclusivamente por Edge Functions/service role. Confirmar os grants e os caminhos de leitura antes de criar qualquer policy. Não abrir SELECT amplo como correção automática.
+
+Outros alertas do Advisor:
+- proteção contra senhas vazadas desabilitada no Auth. É uma configuração de segurança relevante, mas ativá-la pode afetar o cadastro de usuários e deve ser uma decisão separada.
+- o Advisor não apresentou, nesta execução, findings adicionais de exposição anônima de funções SECURITY DEFINER.
+
+### Correção recomendada — ainda não implementada
+
+A correção precisa preservar o fluxo atual de cadastro e resgate:
+1. Alterar a função SQL para derivar o usuário de `auth.uid()` ou rejeitar explicitamente quando `p_user_id IS DISTINCT FROM auth.uid()`. A checagem deve ocorrer antes de consultar/consumir o convite.
+2. Ajustar a Edge Function `invite-codes?action=redeem` para chamar a RPC com um cliente Supabase associado ao JWT do usuário, em vez do cliente global `service_role`. A função SECURITY DEFINER pode então fazer as gravações necessárias, mantendo a identidade do chamador.
+3. Manter a validação do token na Edge Function e não aceitar UUID do corpo HTTP.
+4. Revisar os grants da RPC e a necessidade de `service_role`; não remover permissões antes de ajustar o caminho de chamada.
+5. Adicionar testes de integração: (a) usuário A resgata código para A; (b) usuário A tenta informar UUID de B e recebe erro sem consumir o código; (c) código expirado/usado/inexistente permanece rejeitado; (d) segunda tentativa não duplica equipes; (e) o cadastro/login normal continua funcionando.
+6. Testar primeiro em ambiente isolado/CI e validar a chamada com JWT real antes de qualquer implantação.
+
+A checagem de igualdade `p_user_id = auth.uid()` não pode ser adicionada isoladamente mantendo o Edge Function atual como está: ele chama a RPC com o cliente global service role, sem o JWT do usuário associado ao contexto do Postgres; nesse caso `auth.uid()` será NULL e o fluxo legítimo falhará. A correção deve mudar SQL e Edge Function em conjunto.
+
+### Situação e limites
+
+- Nenhum teste de exploração foi executado contra produção.
+- Nenhuma conta, código, equipe, função, grant, policy ou configuração foi alterada.
+- Nenhuma migration foi criada/aplicada e nenhum deploy de Edge Function foi feito.
+- A recomendação é preparar uma correção conjunta na branch, validar no CI e só depois solicitar autorização específica para publicar.
