@@ -680,3 +680,43 @@ O CLI disponível no computador do usuário foi identificado anteriormente como 
 - Não executados: `migration repair`, `db push`, `db pull`, `apply_migration`, deploy de Edge Function ou merge.
 - Não alterados: dados, schema, cache, convites e arquivo 2026 de produção.
 - Próxima ação técnica segura: preparar e revisar a estratégia de baseline/reconciliação em uma branch isolada, sem executar operações remotas.
+
+
+### Revalidação adicional — 06/12/2026, 17:33 UTC
+
+#### Inventário remoto do catálogo público
+
+Consulta somente de leitura ao projeto `qibuwyrzeqazafknkiqm` confirmou:
+- 21 tabelas públicas, todas com RLS habilitado;
+- 1 view pública (`public_profiles`);
+- 9 funções públicas;
+- 3 triggers públicos;
+- 43 policies RLS;
+- 45 índices e 74 constraints;
+- 5 enums públicos (`app_role`, `player_position`, `round_status`, `tournament_status`, `tournament_type`);
+- 11 schemas não internos no banco (incluindo `auth`, `storage`, `realtime`, `vault`, `cron`, `net`, `extensions` e `supabase_migrations`).
+
+A contagem de funções corresponde às nove assinaturas presentes no dump de schema fornecido: `archive_season_history`, `get_or_create_season_announcement`, `handle_new_user`, `has_role`, `is_admin`, `is_staff`, `prevent_profile_financial_self_update`, `redeem_invite_code` e `update_updated_at_column`. O inventário remoto reforça que o dump compartilhado cobre o schema público, não um backup completo de todos os schemas gerenciados.
+
+#### Atenção: engine de diff configurada
+
+A leitura de `supabase/config.toml` na branch atual mostrou que **não existe seção `[experimental.pgdelta]`**. Pela documentação oficial atual do Supabase, a ausência dessa configuração significa que o projeto continua usando o engine legado `migra`.
+
+Consequência: **não executar `supabase db pull --declarative --remote` nem `supabase db schema declarative generate` com a configuração atual**. A documentação alerta que `db pull --declarative` não deve ser usado com o engine legado: ele pode escrever uma árvore declarativa incompatível com o fluxo subsequente de `db diff`. Nenhuma configuração foi alterada para habilitar pg-delta; a troca de engine exige plano próprio, branch isolada e catch-up migration, não deve ser feita incidentalmente durante esta reconciliação.
+
+O próximo passo local é apenas inspecionar a ajuda dos comandos da CLI 3.5.0 e as opções de `db dump`, sem executar pull, push, repair, reset ou alteração de configuração. A escolha do método de snapshot será feita depois de confirmar as opções reais da versão instalada e a cobertura de schemas/objetos.
+
+#### CI da correção da identidade das equipes
+
+- Commit atual da correção: `b762fdef59feed3d8709e338e3946856213373a0`.
+- Workflow run **47679428379 (#441)**: os três jobs (`supabase-auth-integration`, `test` e `postgres-integration`) terminaram **success**.
+- O teste PostgreSQL da fundação histórica passou incluindo a nova validação que rejeita equipes sem ID Cartola e sem `source_key`.
+- Status Vercel do commit também está **success**.
+
+#### Estado após esta revalidação
+
+- PR #46 continua open, Draft e não merged.
+- Ledger remoto continua com as mesmas 8 versões.
+- Nenhuma migration, configuração, schema ou dado foi alterado no Supabase remoto.
+- Não foi executado `db pull`, `db dump`, `db push`, `migration repair`, `db reset` ou deploy.
+- O snapshot/baseline ainda não foi criado.
