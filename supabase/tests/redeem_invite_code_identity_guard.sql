@@ -55,6 +55,7 @@ SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
 DO $body$
 BEGIN
+  -- Cross-user target is rejected before invite lookup/consumption.
   BEGIN
     PERFORM public.redeem_invite_code('CROSSUSER1','00000000-0000-0000-0000-000000000001');
     RAISE EXCEPTION 'FAIL: cross-user redemption was accepted';
@@ -67,6 +68,23 @@ BEGIN
   IF EXISTS (SELECT 1 FROM public.user_teams WHERE user_id='00000000-0000-0000-0000-000000000001') THEN
     RAISE EXCEPTION 'FAIL: cross-user attempt created a team for user B';
   END IF;
+
+  -- Invalid codes are still rejected for a user with no teams.
+  BEGIN
+    PERFORM public.redeem_invite_code('EXPIRED001','00000000-0000-0000-0000-000000000002');
+    RAISE EXCEPTION 'FAIL: expired invite was accepted';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM = 'FAIL: expired invite was accepted' THEN RAISE; END IF;
+    IF SQLERRM <> 'CODE_EXPIRED' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    PERFORM public.redeem_invite_code('DOESNOTEXIST','00000000-0000-0000-0000-000000000002');
+    RAISE EXCEPTION 'FAIL: missing invite was accepted';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM = 'FAIL: missing invite was accepted' THEN RAISE; END IF;
+    IF SQLERRM <> 'CODE_NOT_FOUND' THEN RAISE; END IF;
+  END;
 
   -- User A can redeem the same code for their own account after the rejected attempt.
   PERFORM public.redeem_invite_code('CROSSUSER1','00000000-0000-0000-0000-000000000002');
@@ -88,25 +106,16 @@ BEGIN
   IF (SELECT used_at FROM public.invite_codes WHERE code='SECONDARY1') IS NOT NULL THEN
     RAISE EXCEPTION 'FAIL: second invite was consumed after user-already-has-teams rejection';
   END IF;
+END
+$body$;
 
+-- User B has no teams, so this isolates the already-used-code check from
+-- the earlier USER_ALREADY_HAS_TEAMS guard for user A.
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+DO $body$
+BEGIN
   BEGIN
-    PERFORM public.redeem_invite_code('EXPIRED001','00000000-0000-0000-0000-000000000002');
-    RAISE EXCEPTION 'FAIL: expired invite was accepted';
-  EXCEPTION WHEN raise_exception THEN
-    IF SQLERRM = 'FAIL: expired invite was accepted' THEN RAISE; END IF;
-    IF SQLERRM <> 'CODE_EXPIRED' THEN RAISE; END IF;
-  END;
-
-  BEGIN
-    PERFORM public.redeem_invite_code('DOESNOTEXIST','00000000-0000-0000-0000-000000000002');
-    RAISE EXCEPTION 'FAIL: missing invite was accepted';
-  EXCEPTION WHEN raise_exception THEN
-    IF SQLERRM = 'FAIL: missing invite was accepted' THEN RAISE; END IF;
-    IF SQLERRM <> 'CODE_NOT_FOUND' THEN RAISE; END IF;
-  END;
-
-  BEGIN
-    PERFORM public.redeem_invite_code('CROSSUSER1','00000000-0000-0000-0000-000000000002');
+    PERFORM public.redeem_invite_code('CROSSUSER1','00000000-0000-0000-0000-000000000001');
     RAISE EXCEPTION 'FAIL: used invite was accepted twice';
   EXCEPTION WHEN raise_exception THEN
     IF SQLERRM = 'FAIL: used invite was accepted twice' THEN RAISE; END IF;
