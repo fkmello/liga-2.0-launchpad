@@ -135,6 +135,13 @@ BEGIN
 
   BEGIN
     INSERT INTO public.teams (cartola_team_id, source_key)
+    VALUES (NULL, NULL);
+    RAISE EXCEPTION 'FAIL: team without Cartola ID or source_key was accepted';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+
+  BEGIN
+    INSERT INTO public.teams (cartola_team_id, source_key)
     VALUES ('10003', 'should-not-coexist-with-cartola-id');
     RAISE EXCEPTION 'FAIL: team accepted both Cartola ID and source_key';
   EXCEPTION WHEN check_violation THEN NULL;
