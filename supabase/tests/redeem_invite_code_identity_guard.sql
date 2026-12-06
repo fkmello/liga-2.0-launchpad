@@ -116,13 +116,14 @@ END
 $body$;
 RESET ROLE;
 
--- A caller without an authenticated UID cannot use this privileged function.
-SET ROLE service_role;
+-- An authenticated database role without a user JWT cannot use this function.
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','',false);
 DO $body$
 BEGIN
   BEGIN
     PERFORM public.redeem_invite_code('VALIDUSER1','00000000-0000-0000-0000-000000000001');
-    RAISE EXCEPTION 'FAIL: service_role call without user JWT was accepted';
+    RAISE EXCEPTION 'FAIL: call without user JWT was accepted';
   EXCEPTION WHEN insufficient_privilege THEN
     IF SQLERRM <> 'INVITE_USER_ID_MISMATCH' THEN RAISE; END IF;
   END;
