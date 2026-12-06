@@ -3,7 +3,12 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 TMP="$(mktemp -d)"
+EDGE_PID=""
 cleanup() {
+  if [[ -n "$EDGE_PID" ]]; then
+    kill "$EDGE_PID" >/dev/null 2>&1 || true
+    wait "$EDGE_PID" 2>/dev/null || true
+  fi
   if [[ -d "$TMP/supabase" ]]; then
     (cd "$TMP" && supabase stop --no-backup >/dev/null 2>&1) || true
   fi
@@ -193,12 +198,23 @@ SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY
 ENV
 supabase functions serve --no-verify-jwt invite-codes --env-file "$TMP/.env.edge" > "$TMP/edge-function.log" 2>&1 &
 EDGE_PID=$!
-for attempt in $(seq 1 40); do
-  if curl --silent --output /dev/null "http://127.0.0.1:54321/functions/v1/invite-codes?action=unknown"; then
+EDGE_READY=false
+for attempt in $(seq 1 60); do
+  EDGE_STATUS="$(curl --silent --max-time 5 --output /dev/null --write-out '%{http_code}' \
+    "http://127.0.0.1:54321/functions/v1/invite-codes?action=unknown" || true)"
+  # The handler deliberately returns HTTP 500 for an unknown action. A 502
+  # means the gateway still cannot reach the local Edge Runtime.
+  if [[ "$EDGE_STATUS" == "500" ]]; then
+    EDGE_READY=true
     break
   fi
   sleep 1
 done
+if [[ "$EDGE_READY" != "true" ]]; then
+  echo "Local Edge Function did not become ready (last HTTP status: ${EDGE_STATUS:-none})" >&2
+  cat "$TMP/edge-function.log" >&2
+  exit 1
+fi
 
 # First, use user A's real Auth-issued JWT to attempt direct cross-user RPC.
 # PostgREST must derive auth.uid() from JWT A and reject target UUID B.
