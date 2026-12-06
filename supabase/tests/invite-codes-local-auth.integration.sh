@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 TMP="$(mktemp -d)"
 cleanup() {
   if [[ -d "$TMP/supabase" ]]; then
@@ -183,7 +183,12 @@ values ('REALJWT01','[{"id_cartola":"101","team_name":"Equipe JWT A","serie":"A"
 SQL
 
 # Start the real Edge Function runtime against the isolated Auth and Postgres.
-supabase functions serve invite-codes --no-verify-jwt > "$TMP/edge-function.log" 2>&1 &
+cat > "$TMP/.env.edge" <<ENV
+SUPABASE_URL=$API_URL
+SUPABASE_ANON_KEY=$ANON_KEY
+SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY
+ENV
+supabase functions serve --no-verify-jwt invite-codes --env-file "$TMP/.env.edge" > "$TMP/edge-function.log" 2>&1 &
 EDGE_PID=$!
 for attempt in $(seq 1 40); do
   if curl --silent --output /dev/null "http://127.0.0.1:54321/functions/v1/invite-codes?action=unknown"; then
