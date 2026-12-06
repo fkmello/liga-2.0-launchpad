@@ -149,10 +149,11 @@ supabase start
 
 # Read the local API URL and keys emitted by the CLI. This is a throwaway
 # local stack; no production URL, key, or project reference is used.
-supabase status --env --output-format text > "$TMP/.env.local"
-set -a
-source "$TMP/.env.local"
-set +a
+supabase status --output-format json > "$TMP/status.json"
+API_URL="$(jq -r '.env.API_URL // .API_URL // empty' "$TMP/status.json")"
+ANON_KEY="$(jq -r '.env.ANON_KEY // .ANON_KEY // empty' "$TMP/status.json")"
+SERVICE_ROLE_KEY="$(jq -r '.env.SERVICE_ROLE_KEY // .SERVICE_ROLE_KEY // empty' "$TMP/status.json")"
+DB_URL="$(jq -r '.env.DB_URL // .DB_URL // empty' "$TMP/status.json")"
 : "${API_URL:?Supabase CLI did not return API_URL}"
 : "${ANON_KEY:?Supabase CLI did not return ANON_KEY}"
 : "${SERVICE_ROLE_KEY:?Supabase CLI did not return SERVICE_ROLE_KEY}"
