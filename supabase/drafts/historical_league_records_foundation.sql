@@ -105,7 +105,7 @@ CREATE TABLE IF NOT EXISTS public.teams (
   CONSTRAINT teams_cartola_team_id_format_check
     CHECK (cartola_team_id IS NULL OR cartola_team_id ~ '^[0-9]+$'),
   CONSTRAINT teams_cartola_or_source_key_check
-    CHECK (cartola_team_id IS NULL OR source_key IS NULL)
+    CHECK ((cartola_team_id IS NOT NULL) <> (source_key IS NOT NULL))
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS teams_cartola_team_id_uidx
