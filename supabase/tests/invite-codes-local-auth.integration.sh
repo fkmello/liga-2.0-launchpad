@@ -201,6 +201,7 @@ EDGE_PID=$!
 EDGE_READY=false
 for attempt in $(seq 1 60); do
   EDGE_STATUS="$(curl --silent --max-time 5 --output /dev/null --write-out '%{http_code}' \
+    -H "apikey: $ANON_KEY" \
     "http://127.0.0.1:54321/functions/v1/invite-codes?action=unknown" || true)"
   # The handler deliberately returns HTTP 500 for an unknown action. A 502
   # means the gateway still cannot reach the local Edge Runtime.
