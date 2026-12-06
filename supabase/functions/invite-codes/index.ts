@@ -152,7 +152,12 @@ serve(async (req) => {
       const code = body.code?.toUpperCase();
       if (!code) throw new Error('Missing "code" in body');
 
-      const { data, error } = await adminClient.rpc('redeem_invite_code', {
+      // Keep the caller's JWT on the PostgREST request so auth.uid() inside
+      // the SECURITY DEFINER RPC is the same user verified above.
+      const userClient = createClient(supabaseUrl, supabaseAnonKey, {
+        global: { headers: { Authorization: authHeader } },
+      });
+      const { data, error } = await userClient.rpc('redeem_invite_code', {
         p_code: code,
         p_user_id: userId,
       });
