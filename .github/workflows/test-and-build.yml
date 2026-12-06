@@ -93,3 +93,11 @@ jobs:
           set -euo pipefail
           createdb -h localhost -U postgres invite_security_test
           psql -h localhost -U postgres -d invite_security_test -v ON_ERROR_STOP=1 -f supabase/tests/redeem_invite_code_identity_guard.sql
+
+      - name: Test authorization helper identity guards
+        env:
+          PGPASSWORD: postgres
+        run: |
+          set -euo pipefail
+          createdb -h localhost -U postgres auth_helpers_test
+          psql -h localhost -U postgres -d auth_helpers_test -v ON_ERROR_STOP=1 -f supabase/tests/authorization_helper_identity_guards.sql
