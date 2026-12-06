@@ -448,3 +448,76 @@ A checagem de igualdade `p_user_id = auth.uid()` não pode ser adicionada isolad
 - Nenhuma conta, código, equipe, função, grant, policy ou configuração foi alterada.
 - Nenhuma migration foi criada/aplicada e nenhum deploy de Edge Function foi feito.
 - A recomendação é preparar uma correção conjunta na branch, validar no CI e só depois solicitar autorização específica para publicar.
+
+
+## Conferência das quatro migrations com divergência de timestamp (sétima etapa)
+
+Data: 2026-12-06. Foram recuperados os quatro arquivos locais exatos da branch `main`, conferidos os nomes/versions do ledger remoto e comparados os efeitos estruturais atuais por consultas read-only.
+
+| Arquivo local | Version no ledger remoto | Nome no ledger | Resultado da comparação |
+|---|---:|---|---|
+| `20261107153000_classic_league_snapshots.sql` | `20261107154400` | `classic_league_snapshots` | Estrutura, constraints, FK, índices, grants e colunas de fechamento compatíveis |
+| `20261203215000_allow_final_round_sync_phases.sql` | `20261203214952` | `allow_final_round_sync_phases` | CHECK remoto contém os seis estados definidos no arquivo |
+| `20261031193000_season_history_foundation.sql` | `20261204141324` | `season_history_foundation` | Tabelas, colunas, constraints, policies e grants correspondem ao efeito da foundation |
+| `20261101130000_archive_season_history_rpc.sql` | `20261204141346` | `archive_season_history_rpc` | Definição remota da função corresponde ao SQL local, incluindo validação de administrador e grants |
+
+### 1. classic_league_snapshots
+
+Arquivo local SHA `65887df36aa4dd41cc2f762ddbc2515905e4d520`. O ledger registra a mesma migration pelo nome, com version 14 minutos posterior ao timestamp do arquivo.
+
+No banco remoto foram confirmados:
+- tabelas `classic_league_round_snapshots` e `classic_league_team_round_points`;
+- colunas e tipos conforme o SQL;
+- constraints de status, contagem, rodada, temporada, unicidade e FK;
+- campos `baseline_round`, `final_round`, `snapshot_id`, `closure_source` e `updated_at` em `league_closed_periods`;
+- constraints `league_closed_periods_round_bounds_check` e `league_closed_periods_closure_source_check`;
+- RLS habilitado nas duas tabelas;
+- ACL das duas tabelas: apenas owner `postgres` e `service_role`; sem privilégios de `anon` ou `authenticated`.
+
+O Security Advisor listou as duas tabelas como “RLS Enabled No Policy”. A migration explica explicitamente que os snapshots são lidos/escritos pelo backend privilegiado e revoga todo acesso de `PUBLIC`, `anon` e `authenticated`, concedendo ALL somente a `service_role`. Portanto, esse finding é compatível com o desenho intencional da migration; **não criar policy de leitura pública/autenticada**.
+
+### 2. allow_final_round_sync_phases
+
+Arquivo local SHA `2b5b1f1ad67e374b8ed9143ec7fce47a0f95380e`. O ledger registra a mesma migration com version 8 segundos anterior ao timestamp do arquivo.
+
+O CHECK remoto `tournament_sync_state_last_sync_phase_check` aceita exatamente:
+`NONE`, `SYNC_1`, `SYNC_2`, `FINAL_PENDING`, `FINAL_SYNC_1`, `FINAL_SYNC_2`.
+Compatibilidade de efeito confirmada. Não há motivo para executar novamente o DROP/ADD constraint.
+
+### 3. season_history_foundation
+
+Arquivo local SHA `a4306dc8327cdac8bd956903ccb1b572c812bab5`. O ledger usa version posterior e nome igual.
+
+As quatro tabelas da fundação existem. A comparação anterior e as consultas atuais confirmam colunas, estados, unicidades, policies de leitura/admin e grants read-only para authenticated, com ALL para service_role. O índice único remoto `(archive_id, tournament_slug)` e as policies de leitura de archives publicados/admin correspondem ao desenho do arquivo.
+
+A fundação não deve ser reaplicada: além do risco de colisões/alterações em policies e constraints, a tabela já contém o arquivo 2026 validado.
+
+### 4. archive_season_history_rpc
+
+Arquivo local SHA `21a63a8fb07d195c7a0d3e85d18cda16e4faab19`. O ledger registra a migration com version de 2026-12-04.
+
+A definição remota de `public.archive_season_history(jsonb)` foi comparada ao arquivo local e corresponde, inclusive:
+- `SECURITY DEFINER`, `SET search_path TO ''`;
+- validação `auth.uid() IS NOT NULL` e `public.is_admin(auth.uid())`;
+- validação de temporada finalizada, classificação, pódios e payload;
+- inserção atômica das tabelas de arquivo e evento;
+- tratamento de `unique_violation`;
+- execução concedida a authenticated e revogada de PUBLIC/anon.
+
+O Advisor também sinaliza essa função por ser SECURITY DEFINER executável por authenticated. Nesse caso, o corpo contém validação explícita de identidade e de papel administrativo antes das gravações. O finding exige revisão consciente, mas não demonstra ausência de autorização.
+
+### Conclusão das quatro divergências
+
+Os quatro registros do ledger correspondem aos quatro arquivos pelo nome e pelos efeitos atuais observados. As divergências são exclusivamente nos timestamps/versions. A evidência é forte de equivalência do estado remoto, mas não prova por si só qual mecanismo implantou cada migration nem autoriza reescrever o ledger.
+
+**Recomendação:** manter os registros remotos como estão e não executar `migration repair` nem `db push` para “corrigir” os timestamps. Guardar a equivalência documentada e fazer qualquer futura reconciliação do histórico em procedimento separado, após confirmar o estado completo do ledger e a convenção adotada pelo projeto.
+
+## Atualização do status da auditoria
+
+- Grupo A (20 migrations estruturais/segurança): revisado por cadeia e comparado ao estado remoto.
+- Grupo B (4 alterações de dados não verificáveis): mantido como não reaplicável.
+- Grupo C (6 reparos de cache 2026): revisado individualmente; não reaplicar.
+- Par temporário de exportação Auth: função ausente no estado remoto, como esperado.
+- Quatro divergências de timestamp: equivalência de efeitos confirmada; não reparar ledger automaticamente.
+- Segurança RPC: risco em `redeem_invite_code` documentado; correção SQL + Edge Function ainda não implementada.
+- Nenhuma alteração em produção foi realizada durante essas etapas.
