@@ -316,3 +316,61 @@ Nova consulta read-only em 2026-12-06 retornou `to_regprocedure('public.__export
 - Nenhuma migration foi aplicada, reparada ou marcada como executada.
 - Nenhum dado de 2026 foi alterado.
 - A reconciliação histórica desses oito arquivos permanece sem prova de execução; a decisão operacional é não reaplicar.
+
+
+## Revisão dos 20 arquivos do Grupo A (quinta etapa)
+
+Em 2026-12-06, os 20 SQLs do Grupo A foram lidos individualmente na branch `main` e confrontados com o estado atual já consultado no banco. Esta etapa não executou SQL de migration. O estado atual confirma vários efeitos, mas não demonstra que cada arquivo específico foi executado; em diversos casos há uma cadeia de migrations posteriores que alterou ou substituiu o comportamento inicial.
+
+### Cadeias de alterações identificadas
+
+**1. Esquema inicial e controles de acesso**
+- `20260203111533_2b50e132-fbca-433a-b456-474801713852.sql` cria os tipos centrais e tabelas iniciais (`user_roles`, `profiles`, `rounds`, `players`, `rankings`, `tournaments`, `tournament_matches`), ativa RLS e define políticas/funções iniciais.
+- `20260211011555_f607232f-bfca-490e-bf43-990588cb2265.sql` remove a leitura pública direta de `profiles`, restringe a leitura e cria a view `public_profiles`.
+- `20260211011618_1b23d7ab-9958-493f-be22-bfa2c23e3c1d.sql` recria a view com `security_invoker=on`.
+- `20260211185249_1336f015-253a-4b9e-adbd-3f6f3d3d363f.sql` recria a view removendo os campos financeiros.
+- Estado remoto observado: a view atual usa `security_invoker` e não expõe patrimônio, valor do time ou saldo. A cadeia de mudanças explica por que a definição atual não corresponde às primeiras versões. Não reaplicar as versões iniciais da view.
+
+**2. Convites e equipes**
+- `20260212160701_8c6eeb9f-5e6a-44f2-acdd-cb009a8e9226.sql` cria `invite_codes`, `user_teams` e a função `redeem_invite_code`; a política inicial permite SELECT a qualquer usuário autenticado.
+- `20260313115328_0a696580-65df-47d9-8f49-43e1f354fcf7.sql` remove essa política ampla e permite que usuários vejam somente códigos que criaram.
+- `20260424155845_076baa20-7396-4c9a-8401-e6db4fd43a28.sql` adiciona `user_teams.league`, índice e atualiza a função para gravar a liga.
+- `20260424162357_1fde27a9-3763-4b35-8084-1352a7617bd6.sql` substitui o índice único por `(user_id, id_cartola, league)`.
+- `20260520195239_56f8c9fa-1463-46ca-9ec6-53b75ec7d97b.sql` atualiza novamente a função para mapear séries `W` e `L` para `copa_mundo` e `campeoes`.
+- Estado remoto observado: coluna `league`, índice composto, políticas atuais de leitura/escrita e mapeamento `W/L` estão presentes. A policy ampla de leitura de convites não está mais presente.
+
+**3. Perfis e segurança financeira**
+- `20260213161101_98130e96-9879-4bc1-9480-5b5657787c8a.sql` adiciona `profiles.deleted_at`, cria `is_admin` e policy administrativa de UPDATE.
+- `20260602001146_fd536649-c93d-4289-9cf1-7bf70945b21a.sql` cria trigger para impedir que usuários alterem os próprios campos financeiros e ajusta a policy de atualização do perfil.
+- Estado remoto observado: coluna, função, trigger e policies correspondentes existem. A proteção financeira está presente no banco.
+
+**4. Configurações e períodos**
+- `20260213224935_0f5f335e-c2f5-478a-909a-0fa62dfe5ebb.sql` cria `tournament_settings` e configura torneios iniciais.
+- `20260423225146_4a15f18a-d480-46d0-ab66-857f49847e10.sql` insere configuração de Champions League com `ON CONFLICT DO NOTHING`.
+- `20260720120634_355b0f60-83b9-46cf-b0fc-62664d239d22.sql` adiciona `finished` e marca Champions League como finalizada.
+- `20260227190006_c16bb72d-c1a3-41df-beea-e6276f1ccd2a.sql` cria `league_closed_periods`.
+- `20260724191256_471dbd4d-0d3f-4161-8bb2-e000a6a97994.sql` cria `league_disabled_periods`.
+- Estado remoto observado: tabelas, coluna `finished`, registros e policies correspondentes estão presentes. A inserção condicional de Champions não permite provar se a linha foi criada por esse SQL.
+
+**5. Cache, sincronização e extensões**
+- `20260324124815_0cf75938-2741-44f2-8163-1f64b1954f0e.sql` cria `sheets_cache` e policies de leitura/administração.
+- `20260730210804_7f711fdb-0e14-49c5-8927-05a99fcc89bc.sql` cria `tournament_sync_state`, índice único, grants, RLS, policy inicial e trigger de atualização.
+- `20260730211025_edd7550a-898d-438a-b5b8-1c8a0f89ad03.sql` habilita `pg_cron` e `pg_net`.
+- `20260602000931_9f0ea7ec-911e-4dea-b217-1b4e63d74b91.sql` adiciona policies de upload, atualização e exclusão de objetos Storage em buckets específicos.
+- Estado remoto observado: tabelas, extensões e policies esperadas existem. A policy de leitura do estado de sincronização foi posteriormente substituída por uma policy para Staff; não restaurar a policy inicial de Admins.
+
+### Observação de segurança identificada para investigação separada
+
+A definição atual de `public.redeem_invite_code(p_code text, p_user_id uuid)` foi consultada diretamente no banco. Ela é `SECURITY DEFINER`, tem `search_path=public` e possui EXECUTE concedido a `authenticated` e `service_role`. O corpo usa o parâmetro `p_user_id` para associar o convite e criar equipes, mas **não valida que `p_user_id = auth.uid()`**.
+
+Isso merece revisão de segurança independente: um usuário autenticado que obtenha um código válido pode tentar chamar a função informando o UUID de outra conta. A análise aqui identifica o risco potencial, mas não executa exploração, não altera a função e não conclui impacto efetivo sem revisar o fluxo de uso, os grants e os mecanismos de emissão/entrega dos códigos. Também é recomendável revisar o uso de `SECURITY DEFINER` com `search_path=public` nas funções de autorização, conforme as recomendações atuais do Supabase.
+
+**Não corrigir esse ponto dentro da reconciliação das migrations sem uma etapa específica de análise, teste e autorização**, pois a função é usada pelo fluxo de cadastro/convites e qualquer mudança pode afetar a entrada de usuários.
+
+### Conclusão do Grupo A
+
+Os 20 arquivos foram revisados e agrupados em cadeias de evolução. As evidências atuais confirmam efeitos de estrutura, policies, funções e extensões; algumas definições iniciais foram substituídas por versões posteriores. Nenhuma dessas evidências, isoladamente, prova a execução histórica de cada arquivo sem registro no ledger.
+
+Decisão mantida: **não reaplicar e não marcar em lote como aplicada**. Para reconciliação, recuperar os SQLs exatos de implantação quando possível; caso contrário, documentar equivalência de estado e tratar o ledger em procedimento controlado, sem executar novamente operações antigas.
+
+**Nota de segurança pendente:** revisar separadamente a autorização de `redeem_invite_code` para impedir que um usuário autenticado forneça o UUID de outra conta.
