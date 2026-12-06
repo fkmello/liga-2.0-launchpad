@@ -215,3 +215,64 @@ Portanto:
 - Se o SQL original não puder ser recuperado, documentar formalmente a equivalência de estado e planejar uma reconciliação controlada, sem inventar prova de execução nem executar DDL duplicado.
 
 **Estado do banco ao fim desta etapa:** somente leitura; nenhuma alteração realizada.
+
+
+## Investigação dos quatro arquivos de operações de dados/estado (terceira etapa)
+
+Os quatro SQLs do Grupo B foram lidos integralmente e seus alvos foram consultados em produção, somente leitura. O objetivo foi verificar se há evidência suficiente para determinar se cada operação teve efeito. Nenhuma operação foi repetida.
+
+### 1. Limpeza de inscrições da Copa do Mundo
+
+Arquivo: `20260427011040_9368d346-02c7-4504-80fe-531ef0ec166a.sql`
+
+SQL: `DELETE FROM public.user_teams WHERE league = 'copa_mundo';`
+
+Estado atual: **42 registros** em `user_teams` com `league = 'copa_mundo'`.
+
+Conclusão: o estado atual não prova se o DELETE foi executado e os registros foram recriados posteriormente, ou se a migration nunca foi executada. Como é uma operação destrutiva, não pode ser repetida para “testar” nem marcada como aplicada sem evidência histórica adicional. Preservar os 42 registros atuais.
+
+### 2. Inserção da configuração da Copa do Mundo
+
+Arquivo: `20260520174740_b1aa890b-3550-45db-908b-5429e29f0074.sql`
+
+SQL: `INSERT INTO tournament_settings (slug, enabled) VALUES ('copa-do-mundo', false) ON CONFLICT (slug) DO NOTHING;`
+
+Estado atual do registro:
+- `slug = copa-do-mundo`
+- `enabled = true`
+- `finished = true`
+- `updated_at = 2026-10-31 16:09:57.7+00`
+
+Conclusão: por usar `ON CONFLICT DO NOTHING`, o SQL pode ter inserido a linha se ela não existia, ou não ter feito nada se ela já existia. O valor atual `enabled = true` não revela qual cenário ocorreu; pode também ter sido alterado posteriormente. Não inserir novamente nem inferir execução a partir do valor atual.
+
+### 3. Reset de estado da sincronização da Série A
+
+Arquivo: `20260731161648_734ba2c2-8d2d-4431-b253-7e4352e188f3.sql`
+
+SQL: `UPDATE public.tournament_sync_state SET second_sync_done = false, first_sync_at = now() - interval '90 minutes' WHERE league = 'brasileirao_serie_a';`
+
+Estado atual para `brasileirao_serie_a`:
+- Temporada e rodadas: 2026, rodada atual/sincronizada 38.
+- `second_sync_done = true`.
+- `last_sync_phase = FINAL_SYNC_2`.
+- `market_status = 6`.
+- `first_sync_at = 2026-12-03 22:10:37.401+00`.
+- `updated_at = 2026-12-06 16:10:33.438086+00`.
+
+Conclusão: o estado atual foi atualizado depois do período da migration e reflete o encerramento/sincronizações finais de 2026. Não é possível provar se o reset foi executado em julho e depois sobrescrito, ou se nunca ocorreu. Reexecutar agora mudaria o estado operacional da sincronização final e poderia disparar comportamento indesejado. Não reaplicar.
+
+### 4. Atualização de cache usando UUID zero
+
+Arquivo: `20260818172022_631e6ed3-dc99-4ddf-9924-7580c3fd95c4.sql`
+
+SQL: `UPDATE public.sheets_cache SET data = data WHERE id = '00000000-0000-0000-0000-000000000000'::uuid;`
+
+Estado atual: não existe linha em `sheets_cache` com o UUID zero.
+
+Conclusão: se executado quando não havia essa linha, o comando teria atualizado zero registros; se uma linha existisse naquele momento, teria atribuído `data = data`, sem mudar o conteúdo lógico. A ausência atual não permite recuperar o estado passado. O comando é uma operação sem efeito útil demonstrável e não deve ser repetido.
+
+### Conclusão do Grupo B
+
+Nenhum dos quatro arquivos pode ser classificado com segurança como “executado” ou “não executado” usando apenas o estado atual. O DELETE, o reset de sincronização e a inserção condicional não devem ser reaplicados. O UPDATE do UUID zero não tem efeito útil demonstrável.
+
+Para a reconciliação do ledger, manter os quatro casos em estado **histórico indeterminado — não reaplicar**. Se o SQL original/log de implantação não estiver disponível, a decisão sobre registro do ledger precisa ser tomada em procedimento separado, explicitamente documentado e sem executar novamente essas operações.
