@@ -143,3 +143,75 @@ Em 2026-12-06 foram gerados localmente `roles.sql`, `schema.sql` e `data.sql` po
 ---
 
 **Status desta auditoria:** documentação criada para orientar a reconciliação; nenhuma alteração de produção realizada.
+
+
+## Revisão detalhada das quatro divergências de timestamp (segunda etapa)
+
+Em 2026-12-06, os quatro arquivos locais foram comparados com os objetos atuais do banco por consultas somente de leitura. O ledger remoto contém os mesmos nomes lógicos, mas versões diferentes das datas nos nomes dos arquivos.
+
+### 1. Snapshots da Liga Clássica
+
+- Arquivo local: `20261107153000_classic_league_snapshots.sql`
+- Versão no ledger: `20261107154400`
+- Resultado: **efeitos estruturais centrais presentes**.
+
+Foram encontrados:
+- Tabelas `classic_league_round_snapshots` e `classic_league_team_round_points`, ambas com RLS habilitado.
+- PKs, unicidade por temporada/rodada e por snapshot/equipe, FK com `ON DELETE CASCADE`, checks de contagem, status e limites de rodada.
+- Índices `classic_league_round_snapshots_season_status_idx` e `classic_league_team_round_points_team_idx`.
+- Colunas `baseline_round`, `final_round`, `snapshot_id`, `closure_source` e `updated_at` em `league_closed_periods`.
+- Constraints `league_closed_periods_round_bounds_check` e `league_closed_periods_closure_source_check`.
+- Privilégios de tabela para `service_role`; não foram encontrados grants a `anon` ou `authenticated` nas duas tabelas de snapshot.
+
+As definições consultadas são compatíveis com o arquivo local. A inspeção de estado não prova que a versão local com timestamp 15:30 foi a migration executada; o ledger aponta 15:44. **Não criar outra migration para repetir esses DDLs nem reparar o ledger ainda.** Preservar a versão remota registrada e obter o SQL exato que foi executado, se disponível, antes de decidir como representar a divergência no repositório.
+
+### 2. Fases finais de sincronização
+
+- Arquivo local: `20261203215000_allow_final_round_sync_phases.sql`
+- Versão no ledger: `20261203214952`
+- Resultado: **constraint atual compatível com o arquivo local**.
+
+A constraint `tournament_sync_state_last_sync_phase_check` aceita exatamente:
+`NONE`, `SYNC_1`, `SYNC_2`, `FINAL_PENDING`, `FINAL_SYNC_1` e `FINAL_SYNC_2`.
+
+A definição atual corresponde ao conjunto do arquivo local. A diferença de oito segundos entre a versão no ledger e o nome do arquivo não demonstra divergência de conteúdo. **Não reaplicar o DROP/ADD constraint nem alterar o ledger por enquanto.** A ação segura é localizar o SQL original associado à versão remota, se houver, e comparar seu conteúdo.
+
+### 3. Fundação do histórico de temporadas
+
+- Arquivo local: `20261031193000_season_history_foundation.sql`
+- Versão no ledger: `20261204141324`
+- Resultado: **tabelas, constraints, políticas e grants principais presentes e compatíveis**.
+
+Foram encontrados as quatro tabelas `season_archives`, `season_archive_standings`, `season_archive_competitions` e `season_archive_events`, todas com RLS habilitado. As constraints únicas observadas são:
+- `season_archives_league_season_key`
+- `season_archive_standings_position_key`
+- `season_archive_competitions_slug_key`
+
+As políticas atuais correspondem às políticas de leitura autenticada e administração do arquivo previstas no SQL local. Os grants consultados dão SELECT a `authenticated` e privilégios de serviço a `service_role`; não há grants de tabela a `anon`.
+
+Isso confirma o estado estrutural esperado, não a origem histórica nem o conteúdo byte a byte da migration registrada como `20261204141324`. **Não reaplicar a fundação nem marcar a versão local de outubro como aplicada sem identificar o SQL que corresponde à versão remota.**
+
+### 4. RPC de publicação de temporada
+
+- Arquivo local: `20261101130000_archive_season_history_rpc.sql`
+- Versão no ledger: `20261204141346`
+- Resultado: **definição atual da função compatível com o arquivo local**.
+
+A função `public.archive_season_history(jsonb)` existe como PL/pgSQL, é `SECURITY DEFINER`, tem `search_path` vazio e pertence a `postgres`. O corpo atual inclui a checagem `auth.uid()` e `public.is_admin(auth.uid())`, valida o encerramento da temporada e os arrays de classificação/competições, grava arquivo, posições, competições e evento, e trata violação de unicidade.
+
+A ACL observada concede EXECUTE a `authenticated` e `service_role`; não concede a `PUBLIC` nem a `anon`. Isso é compatível com o SQL local, que revoga de PUBLIC/anon e concede a authenticated. A proteção administrativa no corpo é essencial porque a função é SECURITY DEFINER.
+
+Limitação funcional já conhecida: a validação exige `runner_up_name` quando o status é `complete`, então o RPC legado não representa diretamente competições de campeão único. Não modificar essa função nesta etapa. **Não reaplicar CREATE OR REPLACE nem alterar o ledger.**
+
+## Conclusão da segunda etapa
+
+As quatro divergências apresentam **forte compatibilidade entre o estado remoto e os efeitos dos arquivos locais**, incluindo objetos, constraints, políticas, grants e definição da RPC. Entretanto, nenhuma consulta ao estado atual consegue demonstrar que o conteúdo exato de cada arquivo local é o conteúdo que foi executado na versão registrada no ledger.
+
+Portanto:
+- Não há motivo para executar novamente qualquer uma das quatro migrations.
+- Não há base suficiente para registrar as versões locais como aplicadas com `migration repair`.
+- A hipótese mais segura é que as versões do ledger representam execuções equivalentes ou arquivos com timestamp diferente, mas isso ainda precisa de confirmação do SQL histórico.
+- O caminho pendente é obter o SQL original aplicado (por histórico de commits, backup, logs disponíveis ou registro de implantação) e comparar com os arquivos locais.
+- Se o SQL original não puder ser recuperado, documentar formalmente a equivalência de estado e planejar uma reconciliação controlada, sem inventar prova de execução nem executar DDL duplicado.
+
+**Estado do banco ao fim desta etapa:** somente leitura; nenhuma alteração realizada.
