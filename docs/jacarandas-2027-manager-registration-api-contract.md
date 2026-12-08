@@ -20,7 +20,7 @@ Lista técnicos e suas inscrições, com paginação.
 Resposta mínima:
 - técnico: `id`, `display_name`, `auth_user_id`
 - temporada: `id`, `season`, `status`
-- equipes: `id` (ID interno do registro da equipe), `cartola_team_id` (ID externo da equipe no Cartola), `team_name_snapshot`
+- equipes: `id` (ID interno do registro da equipe), `cartola_team_id` (ID externo da equipe no Cartola), `team_name_snapshot`, `serie` (`A`, `B` ou `C`)
 - convite: datas e estado derivado, nunca `code_hash`
 
 ### `manager-registration?action=accounts` — GET
@@ -38,11 +38,13 @@ Entrada:
 - `display_name`
 - `season` (inicialmente 2027)
 - `auth_user_id` opcional
-- `teams[]`: `team_name`, `cartola_team_id`
+- `teams[]`: `team_name`, `cartola_team_id`, `serie` (`A`, `B` ou `C`)
 
 Validações:
 - Nome e equipes não vazios.
 - Pelo menos uma equipe.
+- Cada equipe deve informar `serie` como `A`, `B` ou `C`; a série é armazenada no snapshot da temporada, pois pode mudar nos anos seguintes.
+- No resgate, inserir `user_teams.serie` com A/B/C e `user_teams.league` com `brasileirao` para todas as equipes. Os códigos antigos `L` e `W` não fazem parte do novo fluxo.
 - IDs externos do Cartola sem duplicidade dentro do pedido e sem titularidade anterior. O campo `league_cartola_teams.id` é o ID interno; `league_cartola_teams.cartola_team_id` é o identificador externo do Cartola.
 - Conta Auth existente e não vinculada a outro técnico.
 - Um cadastro por técnico/temporada.
