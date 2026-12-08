@@ -129,7 +129,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = public, auth, pg_temp
-as $
+as $fn$
 declare
   v_manager_id uuid;
   v_season_id uuid;
@@ -261,7 +261,7 @@ commit;
     'invite_id', v_invite_id
   );
 end;
-$;
+$fn$;
 
 create or replace function public.manager_registration_admin_renew(
   p_admin_user_id uuid,
@@ -273,7 +273,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = public, auth, pg_temp
-as $
+as $fn$
 declare
   v_status text;
   v_invite_id uuid;
@@ -351,7 +351,7 @@ commit;
 
   return jsonb_build_object('invite_id', v_invite_id);
 end;
-$;
+$fn$;
 
 create or replace function public.manager_registration_admin_revoke(
   p_admin_user_id uuid,
@@ -361,7 +361,7 @@ returns boolean
 language plpgsql
 security definer
 set search_path = public, auth, pg_temp
-as $
+as $fn$
 declare
   v_updated integer;
 begin
@@ -383,7 +383,7 @@ begin
   if v_updated = 0 then raise exception 'INVITE_NOT_REVOCABLE'; end if;
   return true;
 end;
-$;
+$fn$;
 
 revoke all on function public.manager_registration_admin_create(uuid, text, integer, uuid, jsonb, text, timestamptz) from public, anon, authenticated;
 revoke all on function public.manager_registration_admin_renew(uuid, uuid, text, timestamptz) from public, anon, authenticated;
