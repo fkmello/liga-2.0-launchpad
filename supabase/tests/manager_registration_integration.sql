@@ -11,7 +11,8 @@ CREATE TABLE public.user_teams (
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (user_id, id_cartola, league)
 );
-GRANT SELECT ON public.user_teams, public.profiles TO service_role;
+GRANT ALL ON public.user_teams TO service_role;
+GRANT SELECT ON public.profiles TO service_role;
 
 -- Applies only to the disposable PostgreSQL database used by CI.
 \i docs/sql/jacarandas-2027-manager-registration-schema-draft.sql
