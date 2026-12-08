@@ -100,7 +100,7 @@ const Join2027 = () => {
           password,
         });
         if (error) throw error;
-        if (data.session) await redeemWithToken(data.session.access_token);
+        if (data.session) setMessage("Login confirmado. Estamos vinculando suas equipes.");
       } else {
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
@@ -109,7 +109,7 @@ const Join2027 = () => {
         });
         if (error) throw error;
         if (data.session) {
-          await redeemWithToken(data.session.access_token);
+          setMessage("Conta criada. Estamos vinculando suas equipes.");
         } else {
           setMessage("Conta criada. Confira seu e-mail e confirme o cadastro. Depois da confirmação, volte ao aplicativo neste navegador para concluir o vínculo.");
         }
