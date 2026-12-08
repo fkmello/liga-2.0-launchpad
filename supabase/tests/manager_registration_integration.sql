@@ -194,7 +194,9 @@ RESET ROLE;
 DO $$
 BEGIN
   IF has_function_privilege('anon','public.manager_registration_admin_create(uuid,text,integer,uuid,jsonb,text,timestamptz)','EXECUTE')
-     OR has_function_privilege('authenticated','public.manager_registration_admin_renew(uuid,uuid,text,timestamptz)','EXECUTE') THEN
+     OR has_function_privilege('authenticated','public.manager_registration_admin_renew(uuid,uuid,text,timestamptz)','EXECUTE')
+     OR has_function_privilege('anon','public.manager_registration_consume_rate_limit(text,text,integer,integer)','EXECUTE')
+     OR has_function_privilege('authenticated','public.manager_registration_redeem(uuid,text)','EXECUTE') THEN
     RAISE EXCEPTION 'FAIL: browser roles can execute privileged manager RPCs';
   END IF;
 END $$;
