@@ -563,7 +563,7 @@ commit;
 -- PENDÊNCIAS ANTES DE CONVERTER EM MIGRATION:
 -- 1. Revisar privilégios/default privileges e RLS contra o schema remoto atual.
 -- 2. Definir trigger updated_at para league_managers (ou atualizar explicitamente).
--- 3. Implementar e testar RPC transacional de resgate, incluindo vinculação a user_teams.
--- 4. Implementar rate limit persistente para validação/resgate sem armazenar IP em texto.
--- 5. Testar concorrência, idempotência, códigos expirados/revogados/substituídos/usados.
--- 6. Validar o fluxo completo em banco isolado antes de qualquer aplicação em produção.
+-- 3. Revisar RPC de resgate contra o schema real de user_teams e testar concorrência/idempotência.
+-- 4. Definir retenção/limpeza dos contadores de rate limit e validar os limites operacionais.
+-- 5. Testar códigos expirados/revogados/substituídos/usados e conflitos de titularidade.
+-- 6. Validar o fluxo completo em ambiente isolado antes de qualquer aplicação em produção.
