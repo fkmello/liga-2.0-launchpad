@@ -20,22 +20,18 @@ Deno.test("normaliza espaços, hífens e caixa do código", () => {
   }
 });
 
-Deno.test("calcula SHA-256 determinístico e não devolve o código bruto", async () => {
-  const code = generateManagerInviteCode();
-  const hash = await hashManagerInviteCode(code);
-  if (hash.length !== 64 || !/^[a-f0-9]{64}$/.test(hash)) {
-    throw new Error("O hash SHA-256 deve conter 64 caracteres hexadecimais.");
+Deno.test("calcula SHA-256 correto para um código válido", async () => {
+  const knownCode = "AAAAAAAAAAAAAAAAAAAAAAAAAA";
+  const hash = await hashManagerInviteCode(knownCode);
+  const expected = "06f469c97c14e84c74853bb96aa79305eb4f6635291bf1202c4fdadb82706204";
+  if (hash !== expected) {
+    throw new Error(`Hash incorreto: esperado ${expected}, recebido ${hash}`);
   }
 
-  const knownHash = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode("ABC"),
-  );
-  const knownHex = Array.from(new Uint8Array(knownHash), (byte) =>
-    byte.toString(16).padStart(2, "0")
-  ).join("");
-  if (knownHex !== "b5d4045c3f466fa91fe2cc6abe79232a1a57cdf104f7a26e716e0a1e2789df78") {
-    throw new Error("A implementação SHA-256 do runtime não corresponde ao vetor conhecido.");
+  const generatedCode = generateManagerInviteCode();
+  const generatedHash = await hashManagerInviteCode(generatedCode);
+  if (generatedHash.length !== 64 || !/^[a-f0-9]{64}$/.test(generatedHash)) {
+    throw new Error("O hash SHA-256 deve conter 64 caracteres hexadecimais.");
   }
 });
 
