@@ -133,10 +133,17 @@ Deno.serve(async (req) => {
       if (teamsError) throw teamsError;
       if (invitesError) throw invitesError;
 
-      const teamsBySeason = new Map<string, typeof teams>();
+      const teamRecordIds = (teams || []).map((team) => team.cartola_team_record_id);
+      const { data: cartolaTeams, error: cartolaTeamsError } = teamRecordIds.length
+        ? await admin.from("league_cartola_teams").select("id, cartola_team_id").in("id", teamRecordIds)
+        : { data: [], error: null };
+      if (cartolaTeamsError) throw cartolaTeamsError;
+      const cartolaIdByRecordId = new Map((cartolaTeams || []).map((team) => [team.id, team.cartola_team_id]));
+
+      const teamsBySeason = new Map<string, Array<Record<string, unknown>>>();
       for (const team of teams || []) {
         const list = teamsBySeason.get(team.manager_season_id) || [];
-        list.push(team);
+        list.push({ ...team, cartola_team_id: cartolaIdByRecordId.get(team.cartola_team_record_id) || null });
         teamsBySeason.set(team.manager_season_id, list);
       }
       const invitesBySeason = new Map<string, typeof invites>();
