@@ -1,0 +1,107 @@
+# Liga Jacarandás 2027 — Contrato preliminar das operações
+
+> Documento de preparação. Não representa endpoints implantados. Nenhuma função foi publicada ou conectada ao Supabase.
+
+## Princípios de isolamento
+
+- Usar Edge Functions novas e exclusivas para o cadastro Jacarandás.
+- Não modificar `invite-codes`, `redeem_invite_code`, `Register.tsx` ou o trigger `handle_new_user()` nesta etapa.
+- As funções administrativas devem validar o token com Auth e conferir `user_roles.role = 'admin'` no servidor.
+- Nunca enviar service role ao navegador.
+- O navegador não acessa diretamente as tabelas novas.
+- Operações que gravam várias tabelas devem ser atômicas no banco; não simular transação com várias chamadas REST independentes.
+
+## Operações administrativas planejadas
+
+### `manager-registration?action=list` — GET
+
+Lista técnicos e suas inscrições, com paginação.
+
+Resposta mínima:
+- técnico: `id`, `display_name`, `auth_user_id`
+- temporada: `id`, `season`, `status`
+- equipes: `id`, `cartola_team_id`, `team_name_snapshot`
+- convite: datas e estado derivado, nunca `code_hash`
+
+### `manager-registration?action=accounts` — GET
+
+Lista contas Auth para seleção pelo administrador.
+- Paginação real usando página/perPage da API Admin.
+- Retornar somente `user_id`, nome de perfil e e-mail.
+- Não carregar todos os usuários em uma única página.
+- Não associar automaticamente por nome ou e-mail.
+- Excluir da seleção contas já vinculadas a outro técnico; o servidor valida novamente no salvamento.
+
+### `manager-registration?action=create` — POST
+
+Entrada:
+- `display_name`
+- `season` (inicialmente 2027)
+- `auth_user_id` opcional
+- `teams[]`: `team_name`, `cartola_team_id`
+
+Validações:
+- Nome e equipes não vazios.
+- Pelo menos uma equipe.
+- IDs Cartola sem duplicidade dentro do pedido e sem titularidade anterior.
+- Conta Auth existente e não vinculada a outro técnico.
+- Um cadastro por técnico/temporada.
+- Criação do técnico, equipes, snapshot sazonal e primeiro convite em uma única transação.
+
+Resposta: cadastro resumido + código bruto do convite uma única vez + validade. O código bruto não deve ser persistido.
+
+### `manager-registration?action=renew` — POST
+
+Entrada: `manager_season_id`.
+
+- Recusar se a inscrição já foi resgatada.
+- Marcar o convite anterior como substituído e criar o próximo atomicamente.
+- O novo código invalida o anterior.
+- Preservar todos os convites antigos para auditoria.
+- Retornar o novo código bruto uma única vez.
+
+### `manager-registration?action=revoke` — POST
+
+Entrada: `invite_id`.
+
+- Revogar somente convite ainda não utilizado/substituído.
+- Não apagar técnico, equipes, inscrição ou histórico.
+
+## Operações do participante planejadas
+
+### `manager-registration?action=validate` — POST público
+
+Entrada: código.
+
+- Normalizar e calcular SHA-256 no servidor.
+- Resposta genérica para código inexistente, expirado, substituído, revogado ou utilizado.
+- Para código válido, retornar somente o tipo de próximo passo necessário (conta vinculada ou criação de conta), sem e-mail, nome ou lista de equipes.
+- Implementar rate limit efetivo antes de disponibilizar publicamente.
+
+### `manager-registration?action=redeem` — POST autenticado
+
+Entrada: código.
+
+- Revalidar tudo no momento do resgate; não confiar em uma validação anterior.
+- Se houver conta previamente vinculada, exigir que o usuário autenticado seja exatamente ela.
+- Se não houver conta vinculada, associar a conta autenticada somente dentro da mesma transação que conclui o resgate.
+- Inserir todas as equipes da inscrição em conjunto.
+- Marcar convite como utilizado e inscrição como registrada na mesma transação.
+- Impedir resgate concorrente, repetido ou com usuário diferente.
+
+## Estado apresentado na interface
+
+O estado é derivado dos campos do convite:
+1. utilizado, se `used_at` estiver preenchido;
+2. revogado, se `revoked_at` estiver preenchido;
+3. substituído, se `superseded_at` estiver preenchido;
+4. expirado, se ainda estiver pendente e `expires_at <= now()`;
+5. aguardando, nos demais casos.
+
+## Pontos ainda não fechados
+
+- Estratégia de rate limit distribuído e sem armazenamento desnecessário de IP.
+- RPCs transacionais e tratamento de concorrência.
+- Confirmação de e-mail do Supabase Auth e o retorno do participante após confirmação.
+- Regras de edição de nome de técnico e snapshot de equipe depois do cadastro.
+- Política de correção excepcional de titularidade de ID Cartola, mantendo o bloqueio de transferência no fluxo normal.
