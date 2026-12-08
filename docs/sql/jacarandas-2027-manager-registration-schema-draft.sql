@@ -111,11 +111,8 @@ create index league_manager_invites_expiry_idx
   where superseded_at is null and revoked_at is null and used_at is null;
 
 
--- Operações administrativas transacionais. São rascunhos de RPCs e dependem
--- da criação das tabelas acima; a Edge Function valida o administrador e
--- chama estas funções usando service_role. O ID do administrador é conferido
--- novamente aqui para defesa em profundidade.
 
+-- Operações administrativas transacionais. Rascunhos chamados somente pela Edge Function.
 create or replace function public.manager_registration_admin_create(
   p_admin_user_id uuid,
   p_display_name text,
@@ -133,6 +130,7 @@ as $fn$
 declare
   v_manager_id uuid;
   v_season_id uuid;
+  v_record_id uuid;
   v_invite_id uuid;
   v_team record;
   v_team_count integer;
@@ -148,45 +146,18 @@ begin
   if nullif(btrim(p_display_name), '') is null
      or p_season is null
      or p_season < 2018
-     or jsonb_typeof(p_teams) <> 'array'
-     or jsonb_array_length(p_teams) = 0
-     or length(p_code_hash) <> 64 or p_code_hash ~ '[^a-f0-9]'
-alter table public.league_managers enable row level security;
-alter table public.league_cartola_teams enable row level security;
-alter table public.league_manager_seasons enable row level security;
-alter table public.league_team_seasons enable row level security;
-alter table public.league_manager_invites enable row level security;
-
-revoke all on table
-  public.league_managers,
-  public.league_cartola_teams,
-  public.league_manager_seasons,
-  public.league_team_seasons,
-  public.league_manager_invites
-from anon, authenticated;
-
--- Acesso privilegiado somente no servidor (Edge Functions com service role).
-grant all on table
-  public.league_managers,
-  public.league_cartola_teams,
-  public.league_manager_seasons,
-  public.league_team_seasons,
-  public.league_manager_invites
-to service_role;
-
-commit;
-
--- PENDÊNCIAS OBRIGATÓRIAS ANTES DE CONVERTER EM MIGRATION:
--- 1. Confirmar privilégios/default privileges reais do projeto e Data API.
--- 2. Definir trigger updated_at para league_managers (ou atualizar explicitamente).
--- 3. Definir RPC transacional para criar cadastro + equipes + convite.
--- 4. Definir RPC transacional para renovar convite e resgatar todas as equipes.
--- 5. Definir rate limit distribuído para validação/resgate de códigos.
--- 6. Validar a semântica de status e exclusão/revogação com casos de concorrência.
--- 7. Revisar índices, grants e RLS contra o schema remoto atual.
-
+     or p_teams is null
+     or jsonb_typeof(p_teams) is distinct from 'array'
+     or p_code_hash is null
+     or length(p_code_hash) <> 64
+     or p_code_hash ~ '[^a-f0-9]'
+     or p_expires_at is null
      or p_expires_at <= now() then
     raise exception 'INVALID_REGISTRATION_INPUT';
+  end if;
+
+  if jsonb_array_length(p_teams) = 0 then
+    raise exception 'INVALID_TEAM_DATA';
   end if;
 
   select count(*), count(distinct btrim(x.cartola_team_id))
@@ -203,6 +174,7 @@ commit;
        )
        where nullif(btrim(x.team_name), '') is null
           or nullif(btrim(x.cartola_team_id), '') is null
+          or x.serie is null
           or x.serie not in ('A', 'B', 'C')
      ) then
     raise exception 'INVALID_TEAM_DATA';
@@ -238,14 +210,14 @@ commit;
   loop
     insert into public.league_cartola_teams(manager_id, cartola_team_id, created_by)
     values (v_manager_id, v_team.cartola_team_id, p_admin_user_id)
-    returning id into v_invite_id;
+    returning id into v_record_id;
 
     insert into public.league_team_seasons(
       manager_season_id, manager_id, cartola_team_record_id,
       team_name_snapshot, serie
     )
     values (
-      v_season_id, v_manager_id, v_invite_id,
+      v_season_id, v_manager_id, v_record_id,
       v_team.team_name, v_team.serie
     );
   end loop;
@@ -286,41 +258,9 @@ begin
     raise exception 'ADMIN_REQUIRED';
   end if;
 
-  if p_code_hash is null or length(p_code_hash) <> 64 or p_code_hash ~ '[^a-f0-9]'
-alter table public.league_managers enable row level security;
-alter table public.league_cartola_teams enable row level security;
-alter table public.league_manager_seasons enable row level security;
-alter table public.league_team_seasons enable row level security;
-alter table public.league_manager_invites enable row level security;
-
-revoke all on table
-  public.league_managers,
-  public.league_cartola_teams,
-  public.league_manager_seasons,
-  public.league_team_seasons,
-  public.league_manager_invites
-from anon, authenticated;
-
--- Acesso privilegiado somente no servidor (Edge Functions com service role).
-grant all on table
-  public.league_managers,
-  public.league_cartola_teams,
-  public.league_manager_seasons,
-  public.league_team_seasons,
-  public.league_manager_invites
-to service_role;
-
-commit;
-
--- PENDÊNCIAS OBRIGATÓRIAS ANTES DE CONVERTER EM MIGRATION:
--- 1. Confirmar privilégios/default privileges reais do projeto e Data API.
--- 2. Definir trigger updated_at para league_managers (ou atualizar explicitamente).
--- 3. Definir RPC transacional para criar cadastro + equipes + convite.
--- 4. Definir RPC transacional para renovar convite e resgatar todas as equipes.
--- 5. Definir rate limit distribuído para validação/resgate de códigos.
--- 6. Validar a semântica de status e exclusão/revogação com casos de concorrência.
--- 7. Revisar índices, grants e RLS contra o schema remoto atual.
- or p_expires_at <= now() then
+  if p_code_hash is null or length(p_code_hash) <> 64
+     or p_code_hash ~ '[^a-f0-9]'
+     or p_expires_at is null or p_expires_at <= now() then
     raise exception 'INVALID_INVITE_INPUT';
   end if;
 
@@ -408,7 +348,6 @@ revoke all on table
   public.league_manager_invites
 from anon, authenticated;
 
--- Acesso privilegiado somente no servidor (Edge Functions com service role).
 grant all on table
   public.league_managers,
   public.league_cartola_teams,
@@ -418,7 +357,7 @@ grant all on table
 to service_role;
 
 commit;
- 
+
 -- PENDÊNCIAS ANTES DE CONVERTER EM MIGRATION:
 -- 1. Revisar privilégios/default privileges e RLS contra o schema remoto atual.
 -- 2. Definir trigger updated_at para league_managers (ou atualizar explicitamente).
