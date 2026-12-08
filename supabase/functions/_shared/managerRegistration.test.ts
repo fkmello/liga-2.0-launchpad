@@ -69,6 +69,7 @@ Deno.test("valida técnico e múltiplas equipes sem impor limite artificial", ()
   const teams = Array.from({ length: 12 }, (_, index) => ({
     team_name: `Equipe ${index + 1}`,
     cartola_team_id: String(1000 + index),
+    serie: (["A", "B", "C"] as const)[index % 3],
   }));
 
   const result = validateManagerRegistrationInput({
@@ -89,8 +90,8 @@ Deno.test("rejeita IDs Cartola duplicados no mesmo cadastro", () => {
       display_name: "Técnico",
       season: 2027,
       teams: [
-        { team_name: "Equipe A", cartola_team_id: "123" },
-        { team_name: "Equipe B", cartola_team_id: "123" },
+        { team_name: "Equipe A", cartola_team_id: "123", serie: "A" },
+        { team_name: "Equipe B", cartola_team_id: "123", serie: "B" },
       ],
     });
   } catch {
@@ -105,7 +106,7 @@ Deno.test("rejeita cadastro sem equipe e temporada inválida", () => {
     {
       display_name: "Técnico",
       season: 2017,
-      teams: [{ team_name: "Equipe", cartola_team_id: "123" }],
+      teams: [{ team_name: "Equipe", cartola_team_id: "123", serie: "A" }],
     },
   ];
 
@@ -118,4 +119,18 @@ Deno.test("rejeita cadastro sem equipe e temporada inválida", () => {
     }
     if (!rejected) throw new Error("Entrada inválida deveria ser rejeitada.");
   }
+});
+
+Deno.test("rejeita série fora de A, B ou C", () => {
+  let rejected = false;
+  try {
+    validateManagerRegistrationInput({
+      display_name: "Técnico",
+      season: 2027,
+      teams: [{ team_name: "Equipe", cartola_team_id: "123", serie: "L" as "A" }],
+    });
+  } catch {
+    rejected = true;
+  }
+  if (!rejected) throw new Error("Série inválida deveria ser rejeitada.");
 });
