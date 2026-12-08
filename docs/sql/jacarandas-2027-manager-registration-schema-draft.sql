@@ -63,7 +63,7 @@ create table public.league_team_seasons (
     references public.league_cartola_teams(id, manager_id)
     on delete restrict,
   constraint league_team_seasons_one_team_per_season
-    unique (manager_season_id, cartola_team_id)
+    unique (manager_season_id, cartola_team_record_id)
 );
 
 comment on table public.league_team_seasons is
