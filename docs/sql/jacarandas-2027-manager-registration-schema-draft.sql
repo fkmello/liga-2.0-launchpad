@@ -53,6 +53,7 @@ create table public.league_team_seasons (
   cartola_team_record_id uuid not null,
   team_name_snapshot text not null
     check (length(btrim(team_name_snapshot)) > 0),
+  serie text not null check (serie in ('A', 'B', 'C')),
   created_at timestamptz not null default now(),
   constraint league_team_seasons_manager_season_fk
     foreign key (manager_season_id, manager_id)
@@ -67,7 +68,7 @@ create table public.league_team_seasons (
 );
 
 comment on table public.league_team_seasons is
-  'Snapshot sazonal; cartola_team_record_id referencia league_cartola_teams.id (ID interno), enquanto league_cartola_teams.cartola_team_id guarda o ID externo do Cartola.';
+  'Snapshot sazonal; cartola_team_record_id referencia league_cartola_teams.id (ID interno), enquanto league_cartola_teams.cartola_team_id guarda o ID externo do Cartola. A série A/B/C é sazonal e pode mudar entre temporadas.';
 
 create table public.league_manager_invites (
   id uuid primary key default gen_random_uuid(),
