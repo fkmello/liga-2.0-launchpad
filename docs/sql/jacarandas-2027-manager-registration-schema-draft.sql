@@ -90,6 +90,18 @@ create table public.league_manager_invites (
 comment on table public.league_manager_invites is
   'Histórico de convites; somente SHA-256 do código é persistido, nunca o código bruto.';
 
+create table public.league_manager_rate_limits (
+  key_hash text not null check (length(key_hash) = 64 and key_hash !~ '[^a-f0-9]'),
+  action text not null check (action in ('validate', 'redeem')),
+  window_started_at timestamptz not null,
+  attempt_count integer not null check (attempt_count > 0),
+  updated_at timestamptz not null default now(),
+  primary key (key_hash, action)
+);
+
+comment on table public.league_manager_rate_limits is
+  'Contadores temporários de rate limit; armazena somente HMAC do identificador, nunca IP em texto.';
+
 -- No máximo um convite não substituído e não revogado por inscrição.
 -- O índice também mantém convites utilizados bloqueando nova emissão para a
 -- mesma inscrição. A renovação só pode ocorrer após expiração ou revogação;
@@ -326,12 +338,199 @@ begin
 end;
 $fn$;
 
+
+create or replace function public.manager_registration_consume_rate_limit(
+  p_key_hash text,
+  p_action text,
+  p_limit integer,
+  p_window_seconds integer
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $fn$
+declare
+  v_attempt_count integer;
+begin
+  if p_key_hash is null or length(p_key_hash) <> 64
+     or p_key_hash ~ '[^a-f0-9]'
+     or p_action not in ('validate', 'redeem')
+     or p_limit < 1
+     or p_window_seconds < 1 then
+    raise exception 'INVALID_RATE_LIMIT_INPUT';
+  end if;
+
+  insert into public.league_manager_rate_limits(
+    key_hash, action, window_started_at, attempt_count, updated_at
+  )
+  values (p_key_hash, p_action, now(), 1, now())
+  on conflict (key_hash, action) do update
+  set window_started_at = case
+        when public.league_manager_rate_limits.window_started_at
+             + make_interval(secs => p_window_seconds) <= now()
+          then now()
+        else public.league_manager_rate_limits.window_started_at
+      end,
+      attempt_count = case
+        when public.league_manager_rate_limits.window_started_at
+             + make_interval(secs => p_window_seconds) <= now()
+          then 1
+        else public.league_manager_rate_limits.attempt_count + 1
+      end,
+      updated_at = now()
+  returning attempt_count into v_attempt_count;
+
+  delete from public.league_manager_rate_limits
+  where updated_at < now() - interval '2 days';
+
+  return v_attempt_count <= p_limit;
+end;
+$fn$;
+
+create or replace function public.manager_registration_redeem(
+  p_user_id uuid,
+  p_code_hash text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, auth, pg_temp
+as $fn$
+declare
+  v_invite public.league_manager_invites%rowtype;
+  v_season public.league_manager_seasons%rowtype;
+  v_manager public.league_managers%rowtype;
+  v_team record;
+  v_team_count integer := 0;
+  v_first_team_name text;
+begin
+  if p_user_id is null or p_code_hash is null
+     or length(p_code_hash) <> 64 or p_code_hash ~ '[^a-f0-9]' then
+    raise exception 'INVALID_INVITE';
+  end if;
+
+  if not exists (select 1 from auth.users where id = p_user_id) then
+    raise exception 'AUTH_USER_NOT_FOUND';
+  end if;
+
+  select * into v_invite
+  from public.league_manager_invites
+  where code_hash = p_code_hash
+  for update;
+
+  if not found or v_invite.used_at is not null
+     or v_invite.revoked_at is not null
+     or v_invite.superseded_at is not null
+     or v_invite.expires_at <= now() then
+    raise exception 'INVITE_INVALID_OR_EXPIRED';
+  end if;
+
+  select * into v_season
+  from public.league_manager_seasons
+  where id = v_invite.manager_season_id
+  for update;
+
+  if not found or v_season.status <> 'pending' then
+    raise exception 'REGISTRATION_NOT_AVAILABLE';
+  end if;
+
+  select * into v_manager
+  from public.league_managers
+  where id = v_season.manager_id
+  for update;
+
+  if not found then raise exception 'MANAGER_NOT_FOUND'; end if;
+  if v_manager.auth_user_id is not null and v_manager.auth_user_id <> p_user_id then
+    raise exception 'INVITE_ACCOUNT_MISMATCH';
+  end if;
+  if exists (
+    select 1 from public.league_managers
+    where auth_user_id = p_user_id and id <> v_manager.id
+  ) then
+    raise exception 'AUTH_USER_ALREADY_LINKED';
+  end if;
+
+  if not exists (
+    select 1 from public.league_team_seasons
+    where manager_season_id = v_season.id
+  ) then
+    raise exception 'REGISTRATION_HAS_NO_TEAMS';
+  end if;
+
+  -- Um ID Cartola já vinculado a outra conta nunca pode ser transferido,
+  -- mesmo que o vínculo legado esteja em outra competição.
+  if exists (
+    select 1
+    from public.league_team_seasons ts
+    join public.league_cartola_teams ct on ct.id = ts.cartola_team_record_id
+    join public.user_teams ut on ut.id_cartola = ct.cartola_team_id
+    where ts.manager_season_id = v_season.id
+      and ut.user_id <> p_user_id
+  ) then
+    raise exception 'TEAM_ALREADY_ASSIGNED_TO_ANOTHER_USER';
+  end if;
+
+  for v_team in
+    select ct.cartola_team_id, ts.team_name_snapshot, ts.serie
+    from public.league_team_seasons ts
+    join public.league_cartola_teams ct on ct.id = ts.cartola_team_record_id
+    where ts.manager_season_id = v_season.id
+    order by ts.created_at, ts.id
+  loop
+    insert into public.user_teams(user_id, id_cartola, team_name, serie, league)
+    values (p_user_id, v_team.cartola_team_id, v_team.team_name_snapshot, v_team.serie, 'brasileirao')
+    on conflict (user_id, id_cartola, league)
+    do update set
+      team_name = excluded.team_name,
+      serie = excluded.serie;
+
+    v_team_count := v_team_count + 1;
+    if v_first_team_name is null then
+      v_first_team_name := v_team.team_name_snapshot;
+    end if;
+  end loop;
+
+  if v_manager.auth_user_id is null then
+    update public.league_managers
+    set auth_user_id = p_user_id, updated_at = now()
+    where id = v_manager.id;
+  end if;
+
+  update public.profiles
+  set team_name = v_first_team_name,
+      cartoleiro_name = v_manager.display_name
+  where user_id = p_user_id;
+
+  if not found then raise exception 'PROFILE_NOT_FOUND'; end if;
+
+  update public.league_manager_invites
+  set used_at = now(), used_by = p_user_id
+  where id = v_invite.id;
+
+  update public.league_manager_seasons
+  set status = 'registered'
+  where id = v_season.id;
+
+  return jsonb_build_object(
+    'success', true,
+    'manager_name', v_manager.display_name,
+    'season', v_season.season,
+    'team_count', v_team_count
+  );
+end;
+$fn$;
+
 revoke all on function public.manager_registration_admin_create(uuid, text, integer, uuid, jsonb, text, timestamptz) from public, anon, authenticated;
 revoke all on function public.manager_registration_admin_renew(uuid, uuid, text, timestamptz) from public, anon, authenticated;
 revoke all on function public.manager_registration_admin_revoke(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.manager_registration_admin_create(uuid, text, integer, uuid, jsonb, text, timestamptz) to service_role;
 grant execute on function public.manager_registration_admin_renew(uuid, uuid, text, timestamptz) to service_role;
 grant execute on function public.manager_registration_admin_revoke(uuid, uuid) to service_role;
+grant execute on function public.manager_registration_consume_rate_limit(text, text, integer, integer) to service_role;
+grant execute on function public.manager_registration_redeem(uuid, text) to service_role;
+revoke all on function public.manager_registration_consume_rate_limit(text, text, integer, integer) from public, anon, authenticated;
+revoke all on function public.manager_registration_redeem(uuid, text) from public, anon, authenticated;
 
 -- Defesa em profundidade: nenhuma leitura/escrita direta pelo navegador.
 alter table public.league_managers enable row level security;
@@ -339,13 +538,15 @@ alter table public.league_cartola_teams enable row level security;
 alter table public.league_manager_seasons enable row level security;
 alter table public.league_team_seasons enable row level security;
 alter table public.league_manager_invites enable row level security;
+alter table public.league_manager_rate_limits enable row level security;
 
 revoke all on table
   public.league_managers,
   public.league_cartola_teams,
   public.league_manager_seasons,
   public.league_team_seasons,
-  public.league_manager_invites
+  public.league_manager_invites,
+  public.league_manager_rate_limits
 from anon, authenticated;
 
 grant all on table
@@ -353,7 +554,8 @@ grant all on table
   public.league_cartola_teams,
   public.league_manager_seasons,
   public.league_team_seasons,
-  public.league_manager_invites
+  public.league_manager_invites,
+  public.league_manager_rate_limits
 to service_role;
 
 commit;
