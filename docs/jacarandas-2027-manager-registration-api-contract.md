@@ -11,7 +11,7 @@
 - O navegador não acessa diretamente as tabelas novas.
 - Operações que gravam várias tabelas devem ser atômicas no banco; não simular transação com várias chamadas REST independentes.
 
-## Operações administrativas planejadas
+## Edge Function administrativa (rascunho de implementação)\n\nA função isolada `manager-registration` implementa as ações administrativas `accounts`, `list`, `create`, `renew` e `revoke`. Todas exigem sessão autenticada e validação de `user_roles.role = 'admin'` no servidor. A listagem de contas usa paginação da API Admin Auth (até 100 por página) e exclui contas já vinculadas. O código bruto é devolvido somente na criação/renovação; apenas o hash é armazenado.\n\nAs ações de gravação chamam RPCs transacionais com privilégios restritos. O SQL permanece rascunho e precisa ser revisado/testado antes de virar migration.\n\n## Operações administrativas planejadas
 
 ### `manager-registration?action=list` — GET
 
@@ -20,7 +20,7 @@ Lista técnicos e suas inscrições, com paginação.
 Resposta mínima:
 - técnico: `id`, `display_name`, `auth_user_id`
 - temporada: `id`, `season`, `status`
-- equipes: `id` (ID interno do registro da equipe), `cartola_team_id` (ID externo da equipe no Cartola), `team_name_snapshot`, `serie` (`A`, `B` ou `C`)
+- equipes: `id` (ID interno do registro da equipe), `cartola_team_id` (ID externo da equipe no Cartola), `team_name_snapshot`, `cartola_team_id` (externo), `serie` (`A`, `B` ou `C`)
 - convite: datas e estado derivado, nunca `code_hash`
 
 ### `manager-registration?action=accounts` — GET
