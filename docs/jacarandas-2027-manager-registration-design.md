@@ -1,0 +1,206 @@
+# Liga Jacarandás 2027 — Identidade permanente, equipes e convites
+
+## Objetivo e escopo
+
+Definir a base técnica do cadastro antecipado de técnicos para a temporada 2027, sem misturar esse fluxo com os convites legados usados por Brasileirão, Campeões e Copa do Mundo.
+
+Este documento descreve a arquitetura e os critérios de segurança. Não cria tabelas, não altera Auth, não executa migrations e não publica mudanças em produção.
+
+## Decisões funcionais confirmadas
+
+- Um técnico é uma identidade permanente, independente da conta de acesso.
+- Um técnico pode possuir uma ou várias equipes Cartola.
+- Uma equipe Cartola (identificada pelo ID Cartola) pertence permanentemente a um único técnico e nunca pode ser transferida.
+- O nome da equipe pode mudar entre temporadas; o nome usado em cada temporada deve ser preservado como snapshot.
+- A conta do aplicativo é opcional no cadastro administrativo. Se já existir, o administrador a seleciona em uma lista com nome e e-mail. Não associar por semelhança de nomes.
+- Se ainda não existir conta, a identidade do técnico e suas equipes ficam cadastradas sem usuário Auth associado.
+- Um convite corresponde ao cadastro de um técnico em uma temporada e autoriza a inscrição de todas as equipes daquele técnico naquela temporada.
+- Um cadastro pode receber novos convites enquanto não for resgatado. Cada renovação invalida o anterior e mantém o histórico.
+- Depois do resgate, não se pode emitir outro convite para repetir a inscrição da mesma pessoa/temporada.
+- O código é uma autorização de inscrição, não uma senha de login.
+- O histórico de 2018–2026 será associado em etapa separada, somente quando a identidade puder ser confirmada. Não inferir correspondências ambíguas.
+
+## Modelo de dados proposto
+
+Os nomes abaixo são conceituais e podem ser ajustados durante a implementação.
+
+### 1. `league_managers`
+
+Identidade permanente do técnico.
+
+Campos principais:
+- `id uuid primary key`
+- `display_name text not null`
+- `auth_user_id uuid null unique references auth.users(id) on delete set null`
+- `created_at`, `updated_at`
+- `created_by uuid` para auditoria administrativa
+
+Regras:
+- Não há unicidade pelo nome: podem existir homônimos.
+- Um usuário Auth pode estar associado a no máximo um técnico.
+- A exclusão de uma conta Auth não apaga a identidade histórica do técnico.
+- Alteração de associação de conta deve ser ação administrativa explícita e auditável.
+
+### 2. `league_cartola_teams`
+
+Identidade permanente de cada equipe Cartola.
+
+Campos principais:
+- `id uuid primary key`
+- `manager_id uuid not null references league_managers(id) on delete restrict`
+- `cartola_team_id text not null unique`
+- `created_at`, `created_by`
+
+Regras:
+- O ID Cartola é a chave de identidade, não o nome exibido.
+- A restrição UNIQUE global impede que o mesmo ID seja cadastrado para duas pessoas.
+- Não haverá operação comum de transferência de equipe.
+- Correção excepcional de titularidade exigirá procedimento administrativo auditável, fora do fluxo normal.
+
+### 3. `league_manager_seasons`
+
+Representa a participação de um técnico em uma temporada específica.
+
+Campos principais:
+- `id uuid primary key`
+- `manager_id uuid not null references league_managers(id) on delete restrict`
+- `season integer not null`
+- `status text not null`
+- `created_at`, `created_by`
+
+Restrição:
+- UNIQUE (`manager_id`, `season`).
+
+### 4. `league_team_seasons`
+
+Snapshot dos nomes e dados das equipes em cada temporada.
+
+Campos principais:
+- `id uuid primary key`
+- `manager_season_id uuid not null references league_manager_seasons(id) on delete restrict`
+- `cartola_team_id uuid not null references league_cartola_teams(id) on delete restrict`
+- `team_name_snapshot text not null`
+- `created_at`
+
+Restrições:
+- UNIQUE (`manager_season_id`, `cartola_team_id`).
+- Uma equipe Cartola só pode aparecer uma vez por temporada na Liga Jacarandás.
+- A quantidade de equipes por técnico não será limitada artificialmente.
+
+### 5. `league_manager_invites`
+
+Histórico de convites de cada inscrição de temporada.
+
+Campos principais:
+- `id uuid primary key`
+- `manager_season_id uuid not null references league_manager_seasons(id) on delete restrict`
+- `code_hash text not null unique`
+- `is_current boolean not null default true`
+- `expires_at timestamptz not null`
+- `created_at timestamptz not null`
+- `created_by uuid`
+- `superseded_at timestamptz null`
+- `revoked_at timestamptz null`
+- `used_at timestamptz null`
+- `used_by uuid null references auth.users(id) on delete set null`
+
+Restrições e regras:
+- Índice único parcial garante no máximo um convite atual por inscrição de temporada.
+- O código bruto não será armazenado: será exibido uma única vez ao administrador quando gerado; o banco guarda somente seu hash.
+- Renovar marca o convite anterior como substituído e cria outro, sem apagar o histórico.
+- Um convite expirado não apaga o cadastro do técnico nem suas equipes.
+- O convite utilizado encerra a possibilidade de renovação daquela inscrição.
+- Estado apresentado na interface será derivado dos campos: aguardando, expirado, substituído, revogado ou utilizado.
+- Validade inicial sugerida: 7 dias, podendo ser ajustada em configuração antes da implementação.
+
+## Segurança e acesso
+
+### Isolamento de dados
+
+As novas tabelas não serão acessadas diretamente pelo navegador. O frontend chamará Edge Functions específicas, que validarão a sessão e as permissões. As funções usarão credenciais administrativas apenas no servidor.
+
+As tabelas terão RLS habilitado e não receberão privilégios diretos de leitura/escrita para `anon` ou `authenticated`. Não expor dados pessoais ou a lista de contas a endpoints públicos.
+
+A partir das mudanças de Data API do Supabase em 2026, não se deve presumir que tabelas novas em `public` estarão automaticamente expostas; ainda assim, o desenho não dependerá dessa exposição.
+
+### Seleção de conta existente
+
+- O painel administrativo consulta a lista por Edge Function protegida por verificação de administrador.
+- A lista deve ser paginada no servidor; não depender do limite atual de 1.000 usuários.
+- Mostrar nome e e-mail para ajudar a identificar a conta correta.
+- O frontend envia o ID Auth selecionado; o backend valida que esse usuário existe e que ainda não está associado a outro técnico.
+- Nunca associar automaticamente pelo nome ou e-mail digitado.
+
+### Resgate de convite
+
+- Para técnico já associado a uma conta, o resgate exige sessão autenticada cujo `auth.uid()` seja exatamente o `auth_user_id` associado.
+- Para técnico sem conta, o participante cria sua própria conta e, depois de autenticado, resgata o convite. A primeira associação de conta ocorre atomicamente com o resgate.
+- O resgate valida todas as equipes e efetua a associação em uma única transação.
+- O código não autentica o usuário e não substitui a senha.
+- O endpoint público de validação retorna apenas o tipo de fluxo necessário, sem e-mail, nome completo ou dados das equipes.
+- Aplicar limite de tentativas e respostas genéricas para reduzir enumeração de códigos.
+- Não depender de `localStorage` para guardar o código entre cadastro e login. Se o projeto exigir confirmação de e-mail, o usuário poderá retornar após confirmar o e-mail e informar novamente o código ainda não utilizado.
+
+### Compatibilidade com o fluxo atual
+
+Não reutilizar diretamente:
+- `public.invite_codes`
+- `public.redeem_invite_code`
+- o fluxo atual de `Register.tsx` e `Login.tsx` que grava/consome `pending_invite_code`
+
+O resgate atual insere registros em `user_teams` e bloqueia usuários que já possuem equipes nessa tabela. Isso não representa o modelo de identidade permanente da Liga Jacarandás e pode interferir em outras ligas.
+
+O trigger atual `handle_new_user()` cria automaticamente `profiles` e `user_roles`. O novo fluxo deve deixar esse comportamento existente operar normalmente, sem inserir esses registros novamente.
+
+Não alterar o trigger de Auth nem a função atual de resgate para implementar a nova inscrição, salvo se uma necessidade comprovada for identificada e aprovada separadamente.
+
+## Fluxo administrativo proposto
+
+1. Administrador abre “Novo cadastro”.
+2. Informa nome do técnico.
+3. Adiciona uma ou mais equipes, cada uma com nome e ID Cartola.
+4. Opcionalmente seleciona uma conta existente em lista paginada (nome + e-mail).
+5. Backend valida IDs Cartola duplicados, vínculo permanente e consistência da conta.
+6. Salva técnico, equipes e inscrição de temporada em transação.
+7. Gera convite e exibe o código para copiar/encaminhar por WhatsApp.
+8. Na tela de detalhes, administrador consulta o estado do convite e pode renovar se ainda não utilizado.
+
+## Fluxo do participante proposto
+
+1. Participante informa o código na tela de entrada.
+2. Backend verifica se o convite está válido e informa apenas se o fluxo exige login de conta existente ou criação de conta.
+3. Se já houver conta vinculada, participante informa e-mail e senha e autentica normalmente.
+4. Se não houver conta vinculada, participante cria sua conta com e-mail e senha.
+5. Se a confirmação de e-mail estiver habilitada, conclui a confirmação e retorna para informar o código novamente.
+6. Depois de autenticado, o backend confere a identidade da conta e resgata o convite atomicamente.
+7. Todas as equipes cadastradas para aquele técnico são inscritas na temporada.
+
+## Pré-requisitos a confirmar antes da implementação do fluxo de participante
+
+- Configuração atual de confirmação de e-mail do Supabase Auth.
+- Política atual de senha e rate limits do Auth.
+- Comportamento de e-mail duplicado no fluxo hospedado.
+- A lista de usuários administrativos deve oferecer paginação completa.
+
+A configuração de confirmação de e-mail não foi confirmada pelas ferramentas disponíveis nesta auditoria. Portanto, o fluxo acima trata a confirmação como condicional e não presume que esteja ligada ou desligada.
+
+## Plano de implementação
+
+1. **Schema e segurança:** migrations versionadas para as tabelas, índices, RLS, grants e restrições; validar em ambiente isolado antes de produção.
+2. **Backend administrativo:** Edge Function para listar contas paginadas, criar/editar técnicos e equipes, gerar/renovar/listar convites.
+3. **Backend do participante:** validação mínima do código, autenticação e resgate transacional.
+4. **Painel administrativo:** telas de listagem, cadastro, detalhes e histórico de convites.
+5. **Entrada do participante:** tela de código e ramificações de login/cadastro.
+6. **Testes:** duplicidade de ID Cartola, homônimos, conta já vinculada, convite expirado, renovação, substituição, resgate repetido, tentativa com conta errada, múltiplas equipes, e isolamento dos convites das outras competições.
+7. **Histórico legado:** associação de 2018–2026 com confirmação explícita, sem inferências ambíguas.
+
+## Critérios de aceite da primeira etapa
+
+- Nenhuma tabela legada ou função de convite atual é alterada.
+- IDs Cartola não podem pertencer a dois técnicos.
+- Um técnico pode ter qualquer quantidade de equipes.
+- A conta Auth permanece opcional e separada da identidade do técnico.
+- O histórico de convites é preservado.
+- Todas as operações sensíveis são feitas no servidor e em transações.
+- RLS está habilitado; clientes não recebem acesso direto às novas tabelas.
+- Nenhuma migration é aplicada em produção antes de validação isolada e revisão do diff.
