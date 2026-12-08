@@ -70,7 +70,7 @@ Deno.test("valida técnico e múltiplas equipes sem impor limite artificial", ()
     team_name: `Equipe ${index + 1}`,
     cartola_team_id: String(1000 + index),
     serie: (["A", "B", "C"] as const)[index % 3],
-  }));
+  } satisfies { team_name: string; cartola_team_id: string; serie: "A" | "B" | "C" }));
 
   const result = validateManagerRegistrationInput({
     display_name: "  Técnico de Teste  ",
