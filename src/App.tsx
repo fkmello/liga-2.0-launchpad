@@ -20,6 +20,8 @@ import Admin from "./pages/Admin";
 import AdminOtherCompetitions from "./pages/AdminOtherCompetitions";
 import AdminInviteCodes from "./pages/AdminInviteCodes";
 import AdminManagerRegistrations from "./pages/AdminManagerRegistrations";
+import Join2027 from "./pages/Join2027";
+import PendingManagerInviteRedeemer from "@/components/PendingManagerInviteRedeemer";
 import AdminUsers from "./pages/AdminUsers";
 import AdminTournaments from "./pages/AdminTournaments";
 import AdminLeague from "./pages/AdminLeague";
@@ -46,11 +48,13 @@ const App = () => (
       <BrowserRouter>
         <AuthProvider>
           <AppLeagueProvider>
+            <PendingManagerInviteRedeemer />
             <Routes>
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
               <Route path="/login" element={<Login />} />
               <Route path="/install" element={<Install />} />
               <Route path="/register" element={<Register />} />
+              <Route path="/join-2027" element={<Join2027 />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route
