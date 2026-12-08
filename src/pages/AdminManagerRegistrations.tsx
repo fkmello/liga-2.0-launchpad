@@ -341,7 +341,7 @@ const AdminManagerRegistrations = () => {
                 {manager.seasons.map((season) => {
                   const latestInvite = season.invites[0];
                   const hasUsedInvite = season.invites.some((invite) => invite.status === "used");
-                  const canRenew = season.status !== "registered" && !hasUsedInvite;
+                  const canRenew = season.status === "pending" && !hasUsedInvite;
                   return (
                     <div key={season.id} className="space-y-2 rounded-md bg-secondary/40 p-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
