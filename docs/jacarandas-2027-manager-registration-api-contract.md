@@ -56,7 +56,7 @@ Resposta: cadastro resumido + código bruto do convite uma única vez + validade
 
 Entrada: `manager_season_id`.
 
-- Recusar se `league_manager_seasons.status = 'registered'` ou se existir convite com `used_at` preenchido.
+- Permitir renovação somente se `league_manager_seasons.status = 'pending'` e não existir convite com `used_at` preenchido; inscrições encerradas ou registradas não podem receber novos códigos.
 - O banco também deve impedir uma segunda emissão após resgate: o índice de unicidade mantém o convite utilizado ocupando a vaga da inscrição.
 - Marcar o convite anterior como substituído e criar o próximo atomicamente.
 - O novo código invalida o anterior.
