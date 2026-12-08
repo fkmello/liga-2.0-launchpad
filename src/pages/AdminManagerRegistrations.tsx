@@ -32,6 +32,7 @@ interface TeamRecord {
   id: string;
   team_name_snapshot: string;
   cartola_team_record_id: string;
+  cartola_team_id: string | null;
   serie: Series;
 }
 interface ManagerSeason {
@@ -354,7 +355,7 @@ const AdminManagerRegistrations = () => {
                       </div>
                       <div className="flex flex-wrap gap-2">
                         {season.teams.map((team) => (
-                          <Badge key={team.id} variant="secondary">{team.team_name_snapshot} · Série {team.serie}</Badge>
+                          <Badge key={team.id} variant="secondary">{team.team_name_snapshot} · Série {team.serie} · ID {team.cartola_team_id || "—"}</Badge>
                         ))}
                       </div>
                       {latestInvite ? (
