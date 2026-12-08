@@ -21,9 +21,12 @@ export interface ManagerInviteState {
   used_at?: string | null;
 }
 
+export type ManagerBrasileiraoSeries = "A" | "B" | "C";
+
 export interface ManagerRegistrationTeamInput {
   team_name: string;
   cartola_team_id: string;
+  serie: ManagerBrasileiraoSeries;
 }
 
 export interface ManagerRegistrationInput {
@@ -129,9 +132,13 @@ export function validateManagerRegistrationInput(
   const teams = input.teams.map((team) => {
     const teamName = team?.team_name?.trim();
     const cartolaTeamId = team?.cartola_team_id?.trim();
+    const serie = team?.serie;
 
     if (!teamName || !cartolaTeamId) {
       throw new Error("Toda equipe precisa de nome e ID Cartola.");
+    }
+    if (serie !== "A" && serie !== "B" && serie !== "C") {
+      throw new Error("Selecione a Série A, B ou C para cada equipe.");
     }
 
     if (seenIds.has(cartolaTeamId)) {
@@ -143,6 +150,7 @@ export function validateManagerRegistrationInput(
     return {
       team_name: teamName,
       cartola_team_id: cartolaTeamId,
+      serie,
     };
   });
 
