@@ -79,6 +79,11 @@ BEGIN
     RAISE EXCEPTION 'FAIL: renewal must leave exactly one current invite';
   END IF;
 
+  -- Existing same-owner 2026 team must be updated in place, not duplicated.
+  INSERT INTO public.user_teams(user_id, id_cartola, team_name, serie, league)
+  VALUES ('00000000-0000-0000-0000-000000000002',
+          'ci-cartola-2027-a', 'Nome antigo', 'C', 'brasileirao');
+
   PERFORM public.manager_registration_redeem(
     '00000000-0000-0000-0000-000000000002',
     repeat('b', 64)
@@ -94,6 +99,14 @@ BEGIN
   IF (SELECT count(DISTINCT serie) FROM public.user_teams
       WHERE user_id='00000000-0000-0000-0000-000000000002') <> 3 THEN
     RAISE EXCEPTION 'FAIL: redeem did not preserve team series';
+  END IF;
+  IF (SELECT count(*) FROM public.user_teams
+      WHERE user_id='00000000-0000-0000-0000-000000000002'
+        AND id_cartola='ci-cartola-2027-a') <> 1
+     OR (SELECT team_name FROM public.user_teams
+         WHERE user_id='00000000-0000-0000-0000-000000000002'
+           AND id_cartola='ci-cartola-2027-a') <> 'Jacarandás A' THEN
+    RAISE EXCEPTION 'FAIL: existing same-owner team was not updated in place';
   END IF;
   IF (SELECT cartoleiro_name FROM public.profiles
       WHERE user_id='00000000-0000-0000-0000-000000000002') <> 'Técnico CI' THEN
