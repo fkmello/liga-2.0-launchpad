@@ -361,22 +361,22 @@ begin
     raise exception 'INVALID_RATE_LIMIT_INPUT';
   end if;
 
-  insert into public.league_manager_rate_limits(
+  insert into public.league_manager_rate_limits as current_limit(
     key_hash, action, window_started_at, attempt_count, updated_at
   )
   values (p_key_hash, p_action, now(), 1, now())
   on conflict (key_hash, action) do update
   set window_started_at = case
-        when public.league_manager_rate_limits.window_started_at
+        when current_limit.window_started_at
              + make_interval(secs => p_window_seconds) <= now()
           then now()
-        else public.league_manager_rate_limits.window_started_at
+        else current_limit.window_started_at
       end,
       attempt_count = case
-        when public.league_manager_rate_limits.window_started_at
+        when current_limit.window_started_at
              + make_interval(secs => p_window_seconds) <= now()
           then 1
-        else public.league_manager_rate_limits.attempt_count + 1
+        else current_limit.attempt_count + 1
       end,
       updated_at = now()
   returning attempt_count into v_attempt_count;
