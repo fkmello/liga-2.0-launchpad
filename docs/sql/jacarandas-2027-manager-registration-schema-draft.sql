@@ -282,7 +282,7 @@ begin
   for update;
 
   if not found then raise exception 'MANAGER_SEASON_NOT_FOUND'; end if;
-  if v_status = 'registered' then raise exception 'REGISTRATION_ALREADY_USED'; end if;
+  if v_status <> 'pending' then raise exception 'REGISTRATION_NOT_AVAILABLE'; end if;
 
   if exists (
     select 1 from public.league_manager_invites
