@@ -146,7 +146,7 @@ Deno.serve(async (req) => {
         list.push({ ...team, cartola_team_id: cartolaIdByRecordId.get(team.cartola_team_record_id) || null });
         teamsBySeason.set(team.manager_season_id, list);
       }
-      const invitesBySeason = new Map<string, typeof invites>();
+      const invitesBySeason = new Map<string, Array<Record<string, unknown>>>();
       for (const invite of invites || []) {
         const list = invitesBySeason.get(invite.manager_season_id) || [];
         list.push({
