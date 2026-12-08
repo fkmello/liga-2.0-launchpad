@@ -101,7 +101,11 @@ Deno.test("rejeita IDs Cartola duplicados no mesmo cadastro", () => {
 });
 
 Deno.test("rejeita cadastro sem equipe e temporada inválida", () => {
-  const invalidInputs = [
+  const invalidInputs: Array<{
+    display_name: string;
+    season: number;
+    teams: Array<{ team_name: string; cartola_team_id: string; serie: "A" | "B" | "C" }>;
+  }> = [
     { display_name: "Técnico", season: 2027, teams: [] },
     {
       display_name: "Técnico",
@@ -127,7 +131,7 @@ Deno.test("rejeita série fora de A, B ou C", () => {
     validateManagerRegistrationInput({
       display_name: "Técnico",
       season: 2027,
-      teams: [{ team_name: "Equipe", cartola_team_id: "123", serie: "L" as "A" }],
+      teams: [{ team_name: "Equipe", cartola_team_id: "123", serie: "L" as unknown as "A" }],
     });
   } catch {
     rejected = true;
