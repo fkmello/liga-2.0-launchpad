@@ -31,7 +31,9 @@ jobs:
           deno-version: v2.x
       - name: Test manager registration helpers
         run: deno test supabase/functions/_shared/managerRegistration.test.ts
-      - name: Type-check manager registration Edge Function\n        run: deno check supabase/functions/manager-registration/index.ts\n      - name: Test Brasileirão scoped synchronization
+      - name: Type-check manager registration Edge Function
+        run: deno check supabase/functions/manager-registration/index.ts
+      - name: Test Brasileirão scoped synchronization
         run: deno test supabase/functions/_shared/providers/cartola-brasileirao/adapter.test.ts
       - name: Type-check classic league Edge Function
         run: deno check supabase/functions/sync-classic-league/index.ts
