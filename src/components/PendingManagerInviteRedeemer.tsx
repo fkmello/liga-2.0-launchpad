@@ -9,11 +9,14 @@ const PendingManagerInviteRedeemer = () => {
   const { session, refreshProfile, refreshUserTeams } = useAuth();
   const navigate = useNavigate();
   const processing = useRef(false);
+  const lastAttempt = useRef<string | null>(null);
 
   useEffect(() => {
     const code = localStorage.getItem(PENDING_MANAGER_INVITE_KEY);
     if (!session?.access_token || !code || processing.current) return;
-
+    const attemptKey = session.access_token + ':' + code;
+    if (lastAttempt.current === attemptKey) return;
+    lastAttempt.current = attemptKey;
     processing.current = true;
     const redeem = async () => {
       try {
@@ -47,7 +50,7 @@ const PendingManagerInviteRedeemer = () => {
     };
 
     void redeem();
-  }, [session?.access_token, refreshProfile, refreshUserTeams, navigate]);
+  }, [session?.access_token]);
 
   return null;
 };
