@@ -19,6 +19,7 @@ import ClassicLeague from "./pages/ClassicLeague";
 import Admin from "./pages/Admin";
 import AdminOtherCompetitions from "./pages/AdminOtherCompetitions";
 import AdminInviteCodes from "./pages/AdminInviteCodes";
+import AdminManagerRegistrations from "./pages/AdminManagerRegistrations";
 import AdminUsers from "./pages/AdminUsers";
 import AdminTournaments from "./pages/AdminTournaments";
 import AdminLeague from "./pages/AdminLeague";
@@ -135,6 +136,16 @@ const App = () => (
               <Route path="/admin/other-competitions" element={
                 <ProtectedRoute><AdminRoute><AdminOtherCompetitions /></AdminRoute></ProtectedRoute>
               } />
+              <Route
+                path="/admin/manager-registrations"
+                element={
+                  <ProtectedRoute>
+                    <AdminRoute>
+                      <AdminManagerRegistrations />
+                    </AdminRoute>
+                  </ProtectedRoute>
+                }
+              />
               <Route
                 path="/admin/invite-codes"
                 element={
