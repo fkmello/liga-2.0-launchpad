@@ -21,6 +21,7 @@ import { Separator } from '@/components/ui/separator';
 
 const adminOptions = [
   { name: 'Outras Competições', icon: Globe, path: '/admin/other-competitions' },
+  { name: 'Técnicos e Equipes 2027', icon: Users, path: '/admin/manager-registrations' },
   { name: 'Códigos de Convite', icon: Ticket, path: '/admin/invite-codes' },
   { name: 'Gestão de Usuários', icon: Users, path: '/admin/users' },
   { name: 'Gerenciar Torneios', icon: Trophy, path: '/admin/tournaments' },
