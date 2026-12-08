@@ -21,7 +21,8 @@ Deno.test("normaliza espaços, hífens e caixa do código", () => {
 });
 
 Deno.test("calcula SHA-256 determinístico e não devolve o código bruto", async () => {
-  const hash = await hashManagerInviteCode("ABCDEFGHJKLMNPQRSTUVWXYZ");
+  const code = generateManagerInviteCode();
+  const hash = await hashManagerInviteCode(code);
   if (hash.length !== 64 || !/^[a-f0-9]{64}$/.test(hash)) {
     throw new Error("O hash SHA-256 deve conter 64 caracteres hexadecimais.");
   }
