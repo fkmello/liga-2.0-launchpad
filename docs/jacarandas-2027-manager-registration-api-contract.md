@@ -20,7 +20,7 @@ Lista técnicos e suas inscrições, com paginação.
 Resposta mínima:
 - técnico: `id`, `display_name`, `auth_user_id`
 - temporada: `id`, `season`, `status`
-- equipes: `id`, `cartola_team_id`, `team_name_snapshot`
+- equipes: `id` (ID interno do registro da equipe), `cartola_team_id` (ID externo da equipe no Cartola), `team_name_snapshot`
 - convite: datas e estado derivado, nunca `code_hash`
 
 ### `manager-registration?action=accounts` — GET
@@ -43,7 +43,7 @@ Entrada:
 Validações:
 - Nome e equipes não vazios.
 - Pelo menos uma equipe.
-- IDs Cartola sem duplicidade dentro do pedido e sem titularidade anterior.
+- IDs externos do Cartola sem duplicidade dentro do pedido e sem titularidade anterior. O campo `league_cartola_teams.id` é o ID interno; `league_cartola_teams.cartola_team_id` é o identificador externo do Cartola.
 - Conta Auth existente e não vinculada a outro técnico.
 - Um cadastro por técnico/temporada.
 - Criação do técnico, equipes, snapshot sazonal e primeiro convite em uma única transação.
@@ -54,7 +54,8 @@ Resposta: cadastro resumido + código bruto do convite uma única vez + validade
 
 Entrada: `manager_season_id`.
 
-- Recusar se a inscrição já foi resgatada.
+- Recusar se `league_manager_seasons.status = 'registered'` ou se existir convite com `used_at` preenchido.
+- O banco também deve impedir uma segunda emissão após resgate: o índice de unicidade mantém o convite utilizado ocupando a vaga da inscrição.
 - Marcar o convite anterior como substituído e criar o próximo atomicamente.
 - O novo código invalida o anterior.
 - Preservar todos os convites antigos para auditoria.
@@ -100,7 +101,7 @@ O estado é derivado dos campos do convite:
 
 ## Pontos ainda não fechados
 
-- Estratégia de rate limit distribuído e sem armazenamento desnecessário de IP.
+- Estratégia de rate limit persistente no banco, sem armazenamento desnecessário de IP.
 - RPCs transacionais e tratamento de concorrência.
 - Confirmação de e-mail do Supabase Auth e o retorno do participante após confirmação.
 - Regras de edição de nome de técnico e snapshot de equipe depois do cadastro.
