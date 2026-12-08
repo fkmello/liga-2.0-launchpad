@@ -79,7 +79,7 @@ Entrada: código.
 - Normalizar e calcular SHA-256 no servidor.
 - Resposta genérica para código inexistente, expirado, substituído, revogado ou utilizado.
 - Para código válido, retornar somente o tipo de próximo passo necessário (conta vinculada ou criação de conta), sem e-mail, nome ou lista de equipes.
-- Implementar rate limit efetivo antes de disponibilizar publicamente.
+- Implementar rate limit persistente antes de disponibilizar publicamente: limite por IP usando HMAC com segredo do servidor; persistir somente o HMAC, nunca o IP em texto. A validação responde apenas se o código está válido, sem revelar nome, e-mail, equipes ou se há conta previamente vinculada.
 
 ### `manager-registration?action=redeem` — POST autenticado
 
@@ -88,11 +88,13 @@ Entrada: código.
 - Revalidar tudo no momento do resgate; não confiar em uma validação anterior.
 - Se houver conta previamente vinculada, exigir que o usuário autenticado seja exatamente ela.
 - Se não houver conta vinculada, associar a conta autenticada somente dentro da mesma transação que conclui o resgate.
-- Inserir todas as equipes da inscrição em conjunto.
+- Inserir todas as equipes da inscrição em conjunto em `user_teams`, com `serie` A/B/C e `league = 'brasileirao'`.
+- Se a mesma equipe já estiver vinculada à mesma conta no Brasileirão, atualizar nome/série sem duplicar. Se o ID Cartola estiver vinculado a outra conta em qualquer liga, bloquear a transferência.
+- Atualizar o perfil com o nome do técnico e o nome da primeira equipe.
 - Marcar convite como utilizado e inscrição como registrada na mesma transação.
 - Impedir resgate concorrente, repetido ou com usuário diferente.
 
-## Estado apresentado na interface
+## Segurança de validação e resgate\n\n- `manager_registration_consume_rate_limit` aplica janelas persistentes de 60 segundos para `validate` e `redeem`; a Edge Function calcula HMAC do IP de origem e, no resgate, também do ID do usuário. Nenhum IP em texto é armazenado.\n- `manager_registration_redeem` bloqueia o convite com `FOR UPDATE`, valida conta/técnico/equipes e conclui a associação em uma única transação.\n- A série sazonal é copiada para `user_teams.serie`; todas as equipes deste fluxo usam `user_teams.league = 'brasileirao'`.\n\n## Estado apresentado na interface
 
 O estado é derivado dos campos do convite:
 1. utilizado, se `used_at` estiver preenchido;
