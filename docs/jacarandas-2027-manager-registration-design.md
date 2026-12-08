@@ -54,6 +54,7 @@ Campos principais:
 Regras:
 - O ID Cartola é a chave de identidade, não o nome exibido.
 - A restrição UNIQUE global impede que o mesmo ID seja cadastrado para duas pessoas.
+- Deve existir também uma restrição UNIQUE (`id`, `manager_id`) para permitir chaves estrangeiras compostas nas inscrições sazonais.
 - Não haverá operação comum de transferência de equipe.
 - Correção excepcional de titularidade exigirá procedimento administrativo auditável, fora do fluxo normal.
 
@@ -68,8 +69,9 @@ Campos principais:
 - `status text not null`
 - `created_at`, `created_by`
 
-Restrição:
+Restrições:
 - UNIQUE (`manager_id`, `season`).
+- UNIQUE (`id`, `manager_id`) para validar o proprietário em chaves estrangeiras compostas.
 
 ### 4. `league_team_seasons`
 
@@ -77,13 +79,17 @@ Snapshot dos nomes e dados das equipes em cada temporada.
 
 Campos principais:
 - `id uuid primary key`
-- `manager_season_id uuid not null references league_manager_seasons(id) on delete restrict`
-- `cartola_team_id uuid not null references league_cartola_teams(id) on delete restrict`
+- `manager_season_id uuid not null`
+- `manager_id uuid not null`
+- `cartola_team_id uuid not null`
 - `team_name_snapshot text not null`
 - `created_at`
 
 Restrições:
+- FK composta (`manager_season_id`, `manager_id`) → `league_manager_seasons(id, manager_id)`.
+- FK composta (`cartola_team_id`, `manager_id`) → `league_cartola_teams(id, manager_id)`.
 - UNIQUE (`manager_season_id`, `cartola_team_id`).
+- Essas FKs compostas garantem no próprio banco que uma inscrição sazonal só contenha equipes pertencentes ao mesmo técnico, mesmo se uma chamada administrativa enviar IDs inconsistentes.
 - Uma equipe Cartola só pode aparecer uma vez por temporada na Liga Jacarandás.
 - A quantidade de equipes por técnico não será limitada artificialmente.
 
