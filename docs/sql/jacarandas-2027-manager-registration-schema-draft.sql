@@ -146,6 +146,7 @@ begin
   end if;
 
   if nullif(btrim(p_display_name), '') is null
+     or p_season is null
      or p_season < 2018
      or jsonb_typeof(p_teams) <> 'array'
      or jsonb_array_length(p_teams) = 0
