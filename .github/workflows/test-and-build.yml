@@ -68,3 +68,7 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d season_history_test -v ON_ERROR_STOP=1 -f supabase/tests/season_announcement_integration.sql
+      - name: Test manager registration schema and transactional RPCs
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d season_history_test -v ON_ERROR_STOP=1 -f supabase/tests/manager_registration_integration.sql
