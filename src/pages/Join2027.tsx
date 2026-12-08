@@ -176,6 +176,17 @@ const Join2027 = () => {
                     {authLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                     Vincular equipes à minha conta
                   </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full"
+                    onClick={async () => {
+                      await supabase.auth.signOut();
+                      setMessage("Entre com a conta que deve receber as equipes deste convite.");
+                    }}
+                  >
+                    Sair e usar outra conta
+                  </Button>
                 </>
               ) : (
                 <>
