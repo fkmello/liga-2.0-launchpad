@@ -25,6 +25,8 @@ DECLARE
   v_first_invite_id uuid;
   v_second_invite_id uuid;
   v_revoke_invite_id uuid;
+  v_conflict_season_id uuid;
+  v_conflict_invite_id uuid;
   v_teams jsonb := '[
     {"team_name":"Jacarandás A","cartola_team_id":"ci-cartola-2027-a","serie":"A"},
     {"team_name":"Jacarandás B","cartola_team_id":"ci-cartola-2027-b","serie":"B"},
@@ -132,6 +134,37 @@ BEGIN
      OR NOT public.manager_registration_consume_rate_limit(repeat('e',64), 'validate', 2, 60)
      OR public.manager_registration_consume_rate_limit(repeat('e',64), 'validate', 2, 60) THEN
     RAISE EXCEPTION 'FAIL: persistent rate limit did not enforce its threshold';
+  END IF;
+
+
+  v_created := public.manager_registration_admin_create(
+    '00000000-0000-0000-0000-000000000001',
+    'Técnico com conflito',
+    2027,
+    NULL,
+    '[{"team_name":"Equipe já vinculada","cartola_team_id":"ci-cartola-legacy-owned","serie":"B"}]'::jsonb,
+    repeat('f', 64),
+    now() + interval '7 days'
+  );
+  v_conflict_season_id := (v_created->>'manager_season_id')::uuid;
+  v_conflict_invite_id := (v_created->>'invite_id')::uuid;
+  INSERT INTO public.user_teams(user_id, id_cartola, team_name, serie, league)
+  VALUES ('00000000-0000-0000-0000-000000000002',
+          'ci-cartola-legacy-owned', 'Equipe legada', 'A', 'campeoes');
+
+  BEGIN
+    PERFORM public.manager_registration_redeem(
+      '00000000-0000-0000-0000-000000000001',
+      repeat('f', 64)
+    );
+    RAISE EXCEPTION 'FAIL: an existing team was transferred to another user';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM = 'FAIL: an existing team was transferred to another user' THEN RAISE; END IF;
+  END;
+
+  IF (SELECT used_at FROM public.league_manager_invites WHERE id=v_conflict_invite_id) IS NOT NULL
+     OR (SELECT status FROM public.league_manager_seasons WHERE id=v_conflict_season_id) <> 'pending' THEN
+    RAISE EXCEPTION 'FAIL: rejected ownership transfer changed registration state';
   END IF;
 
   IF has_table_privilege('anon','public.league_managers','SELECT')
