@@ -1,5 +1,17 @@
 \set ON_ERROR_STOP on
 
+-- Minimal representation of the existing participant-team table for this isolated test.
+CREATE TABLE public.user_teams (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES auth.users(id),
+  id_cartola text NOT NULL,
+  team_name text NOT NULL,
+  serie text,
+  league text NOT NULL DEFAULT 'brasileirao',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, id_cartola, league)
+);
+
 -- Applies only to the disposable PostgreSQL database used by CI.
 \i docs/sql/jacarandas-2027-manager-registration-schema-draft.sql
 
@@ -63,10 +75,27 @@ BEGIN
     RAISE EXCEPTION 'FAIL: renewal must leave exactly one current invite';
   END IF;
 
-  UPDATE public.league_manager_invites SET used_at=now(),
-    used_by='00000000-0000-0000-0000-000000000002'
-  WHERE id=v_second_invite_id;
-  UPDATE public.league_manager_seasons SET status='registered' WHERE id=v_season_id;
+  PERFORM public.manager_registration_redeem(
+    '00000000-0000-0000-0000-000000000002',
+    repeat('b', 64)
+  );
+  IF (SELECT count(*) FROM public.user_teams WHERE user_id='00000000-0000-0000-0000-000000000002') <> 3
+     OR EXISTS (
+       SELECT 1 FROM public.user_teams
+       WHERE user_id='00000000-0000-0000-0000-000000000002'
+         AND league <> 'brasileirao'
+     ) THEN
+    RAISE EXCEPTION 'FAIL: redeem did not link every team to Brasileirão';
+  END IF;
+  IF (SELECT count(DISTINCT serie) FROM public.user_teams
+      WHERE user_id='00000000-0000-0000-0000-000000000002') <> 3 THEN
+    RAISE EXCEPTION 'FAIL: redeem did not preserve team series';
+  END IF;
+  IF (SELECT cartoleiro_name FROM public.profiles
+      WHERE user_id='00000000-0000-0000-0000-000000000002') <> 'Técnico CI' THEN
+    RAISE EXCEPTION 'FAIL: participant profile was not synchronized';
+  END IF;
+
   BEGIN
     PERFORM public.manager_registration_admin_renew(
       '00000000-0000-0000-0000-000000000001',
@@ -95,6 +124,13 @@ BEGIN
   );
   IF (SELECT revoked_at FROM public.league_manager_invites WHERE id=v_revoke_invite_id) IS NULL THEN
     RAISE EXCEPTION 'FAIL: revoke did not mark invite as revoked';
+  END IF;
+
+
+  IF NOT public.manager_registration_consume_rate_limit(repeat('e',64), 'validate', 2, 60)
+     OR NOT public.manager_registration_consume_rate_limit(repeat('e',64), 'validate', 2, 60)
+     OR public.manager_registration_consume_rate_limit(repeat('e',64), 'validate', 2, 60) THEN
+    RAISE EXCEPTION 'FAIL: persistent rate limit did not enforce its threshold';
   END IF;
 
   IF has_table_privilege('anon','public.league_managers','SELECT')
