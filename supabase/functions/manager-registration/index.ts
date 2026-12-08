@@ -41,7 +41,7 @@ async function hmacHex(secret: string, value: string): Promise<string> {
 }
 
 async function consumeRateLimit(
-  admin: ReturnType<typeof createClient>,
+  admin: any,
   keyHash: string,
   action: "validate" | "redeem",
   limit: number,
@@ -98,7 +98,7 @@ Deno.serve(async (req) => {
         .eq("code_hash", codeHash)
         .maybeSingle();
       if (inviteError) throw inviteError;
-      if (!invite || getManagerInviteStatus(invite) !== "awaiting") {
+      if (!invite || getManagerInviteStatus(invite as { expires_at: string; superseded_at?: string | null; revoked_at?: string | null; used_at?: string | null }) !== "awaiting") {
         return json({ valid: false });
       }
 
@@ -271,7 +271,7 @@ Deno.serve(async (req) => {
       const invitesBySeason = new Map<string, Array<Record<string, unknown>>>();
       for (const invite of invites) {
         const list = invitesBySeason.get(invite.manager_season_id) || [];
-        list.push({ ...invite, status: getManagerInviteStatus(invite) });
+        list.push({ ...invite, status: getManagerInviteStatus(invite as { expires_at: string; superseded_at?: string | null; revoked_at?: string | null; used_at?: string | null }) });
         invitesBySeason.set(invite.manager_season_id, list);
       }
 
