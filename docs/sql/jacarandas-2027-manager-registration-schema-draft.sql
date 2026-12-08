@@ -50,7 +50,7 @@ create table public.league_team_seasons (
   id uuid primary key default gen_random_uuid(),
   manager_season_id uuid not null,
   manager_id uuid not null,
-  cartola_team_id uuid not null,
+  cartola_team_record_id uuid not null,
   team_name_snapshot text not null
     check (length(btrim(team_name_snapshot)) > 0),
   created_at timestamptz not null default now(),
@@ -59,7 +59,7 @@ create table public.league_team_seasons (
     references public.league_manager_seasons(id, manager_id)
     on delete restrict,
   constraint league_team_seasons_cartola_team_fk
-    foreign key (cartola_team_id, manager_id)
+    foreign key (cartola_team_record_id, manager_id)
     references public.league_cartola_teams(id, manager_id)
     on delete restrict,
   constraint league_team_seasons_one_team_per_season
@@ -67,7 +67,7 @@ create table public.league_team_seasons (
 );
 
 comment on table public.league_team_seasons is
-  'Snapshot do nome da equipe Cartola na temporada; FKs compostas impedem associação a técnico incorreto.';
+  'Snapshot sazonal; cartola_team_record_id referencia league_cartola_teams.id (ID interno), enquanto league_cartola_teams.cartola_team_id guarda o ID externo do Cartola.';
 
 create table public.league_manager_invites (
   id uuid primary key default gen_random_uuid(),
@@ -89,14 +89,15 @@ create table public.league_manager_invites (
 comment on table public.league_manager_invites is
   'Histórico de convites; somente SHA-256 do código é persistido, nunca o código bruto.';
 
--- No máximo um convite não consumido, não substituído e não revogado por inscrição.
--- Um convite expirado continua nessa condição até ser renovado; a renovação
--- marca o anterior como substituído antes de inserir o novo.
+-- No máximo um convite não substituído e não revogado por inscrição.
+-- O índice também mantém convites utilizados bloqueando nova emissão para a
+-- mesma inscrição. A renovação só pode ocorrer após expiração ou revogação;
+-- nunca depois do resgate. A operação deve marcar o anterior como substituído
+-- antes de inserir o novo, dentro da mesma transação.
 create unique index league_manager_invites_one_current_per_season
   on public.league_manager_invites (manager_season_id)
   where superseded_at is null
-    and revoked_at is null
-    and used_at is null;
+    and revoked_at is null;
 
 create index league_manager_seasons_season_idx
   on public.league_manager_seasons (season);
