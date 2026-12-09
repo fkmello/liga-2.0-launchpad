@@ -89,7 +89,7 @@ const Join2027 = () => {
   const authenticate = async () => {
     const normalizedEmail = email.trim();
     const normalizedEmailConfirmation = emailConfirmation.trim();
-    if (!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(normalizedEmail) || password.length < 6) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail) || password.length < 6) {
       toast({ variant: "destructive", title: "Confira seus dados", description: "Informe um e-mail válido e uma senha com pelo menos 6 caracteres." });
       return;
     }
