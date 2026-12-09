@@ -151,6 +151,38 @@ BEGIN
   END IF;
 
 
+  -- O administrador não deve criar convite sem conta para ID Cartola
+  -- que já pertence a outro usuário no cadastro legado.
+  INSERT INTO public.user_teams(user_id, id_cartola, team_name, serie, league)
+  VALUES ('00000000-0000-0000-0000-000000000002',
+          'ci-cartola-admin-legacy-owned', 'Equipe legada do titular', 'A', 'brasileirao');
+
+  BEGIN
+    PERFORM public.manager_registration_admin_create(
+      '00000000-0000-0000-0000-000000000001',
+      'Técnico sem conta e conflito',
+      2027,
+      NULL,
+      '[{"team_name":"Equipe já vinculada","cartola_team_id":"ci-cartola-admin-legacy-owned","serie":"B"}]'::jsonb,
+      repeat('1', 64),
+      now() + interval '7 days'
+    );
+    RAISE EXCEPTION 'FAIL: admin created an invite for a team owned by another account';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM = 'FAIL: admin created an invite for a team owned by another account' THEN RAISE; END IF;
+  END;
+
+  -- A mesma equipe pode ser cadastrada quando o admin seleciona seu titular atual.
+  PERFORM public.manager_registration_admin_create(
+    '00000000-0000-0000-0000-000000000001',
+    'Técnico com conta titular',
+    2027,
+    '00000000-0000-0000-0000-000000000002',
+    '[{"team_name":"Equipe do titular 2027","cartola_team_id":"ci-cartola-admin-legacy-owned","serie":"B"}]'::jsonb,
+    repeat('2', 64),
+    now() + interval '7 days'
+  );
+
   v_created := public.manager_registration_admin_create(
     '00000000-0000-0000-0000-000000000001',
     'Técnico com conflito',
