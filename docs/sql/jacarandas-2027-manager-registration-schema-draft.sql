@@ -5,7 +5,10 @@
 --
 -- Escopo: identidade permanente de técnicos, equipes Cartola, snapshots
 -- por temporada e histórico de convites da Liga Jacarandás.
--- Não altera invite_codes, redeem_invite_code, user_teams, profiles ou Auth.
+-- Não altera a estrutura nem os fluxos legados de invite_codes,
+-- redeem_invite_code, user_teams, profiles ou Auth.
+-- A RPC nova de resgate lê e grava/upserta user_teams e atualiza profiles;
+-- o trigger handle_new_user() e a função legada permanecem intocados.
 
 begin;
 
