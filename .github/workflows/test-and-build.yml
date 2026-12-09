@@ -74,3 +74,60 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d season_history_test -v ON_ERROR_STOP=1 -f supabase/tests/manager_registration_integration.sql
+
+  auth-signup-smoke:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: auth_smoke_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d auth_smoke_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      auth:
+        image: supabase/auth:v2.176.0
+        env:
+          GOTRUE_API_HOST: 0.0.0.0
+          PORT: 9999
+          API_EXTERNAL_URL: http://localhost:9999
+          GOTRUE_SITE_URL: http://localhost:9999
+          GOTRUE_URI_ALLOW_LIST: http://localhost:9999
+          GOTRUE_DB_DRIVER: postgres
+          GOTRUE_DB_DATABASE_URL: postgres://postgres:postgres@postgres:5432/auth_smoke_test?sslmode=disable
+          DB_NAMESPACE: auth
+          GOTRUE_JWT_SECRET: ci-only-signing-secret-at-least-32-characters-long
+          GOTRUE_JWT_EXP: 3600
+          GOTRUE_JWT_AUD: authenticated
+          GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+          GOTRUE_JWT_ADMIN_ROLES: service_role
+          GOTRUE_DISABLE_SIGNUP: "false"
+          GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+          GOTRUE_EXTERNAL_PHONE_ENABLED: "false"
+          GOTRUE_MAILER_AUTOCONFIRM: "true"
+        ports:
+          - 9999:9999
+        options: >-
+          --health-cmd "wget --no-verbose --tries=1 --spider http://localhost:9999/health || exit 1"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-package-lock --no-audit --no-fund
+      - name: Verify signup returns a session without email confirmation
+        env:
+          SUPABASE_AUTH_URL: http://localhost:9999
+          SUPABASE_AUTH_ANON_KEY: ci-auth-smoke-anon-key
+        run: node scripts/test-supabase-auth-signup.mjs
