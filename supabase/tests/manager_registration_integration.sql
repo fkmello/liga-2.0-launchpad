@@ -34,6 +34,12 @@ DECLARE
     {"team_name":"Jacarandás C","cartola_team_id":"ci-cartola-2027-c","serie":"C"}
   ]'::jsonb;
 BEGIN
+  -- A equipe já pertence à conta que o administrador selecionará.
+  -- O cadastro deve permitir o mesmo titular e o resgate atualizará a linha.
+  INSERT INTO public.user_teams(user_id, id_cartola, team_name, serie, league)
+  VALUES ('00000000-0000-0000-0000-000000000002',
+          'ci-cartola-2027-a', 'Nome antigo', 'C', 'brasileirao');
+
   v_created := public.manager_registration_admin_create(
     '00000000-0000-0000-0000-000000000001',
     'Técnico CI',
@@ -80,10 +86,6 @@ BEGIN
   END IF;
 
   -- Existing same-owner 2026 team must be updated in place, not duplicated.
-  INSERT INTO public.user_teams(user_id, id_cartola, team_name, serie, league)
-  VALUES ('00000000-0000-0000-0000-000000000002',
-          'ci-cartola-2027-a', 'Nome antigo', 'C', 'brasileirao');
-
   PERFORM public.manager_registration_redeem(
     '00000000-0000-0000-0000-000000000002',
     repeat('b', 64)
@@ -171,17 +173,6 @@ BEGIN
   EXCEPTION WHEN raise_exception THEN
     IF SQLERRM = 'FAIL: admin created an invite for a team owned by another account' THEN RAISE; END IF;
   END;
-
-  -- A mesma equipe pode ser cadastrada quando o admin seleciona seu titular atual.
-  PERFORM public.manager_registration_admin_create(
-    '00000000-0000-0000-0000-000000000001',
-    'Técnico com conta titular',
-    2027,
-    '00000000-0000-0000-0000-000000000002',
-    '[{"team_name":"Equipe do titular 2027","cartola_team_id":"ci-cartola-admin-legacy-owned","serie":"B"}]'::jsonb,
-    repeat('2', 64),
-    now() + interval '7 days'
-  );
 
   v_created := public.manager_registration_admin_create(
     '00000000-0000-0000-0000-000000000001',
