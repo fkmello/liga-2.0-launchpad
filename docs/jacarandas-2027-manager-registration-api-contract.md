@@ -50,9 +50,15 @@ O estado exibido é derivado dos campos do convite, nesta ordem: utilizado, revo
 
 ## Autenticação e confirmação de e-mail
 
-A tela `/join-2027` permite validar o código, entrar com conta existente ou criar conta. O código pendente é mantido temporariamente no `localStorage` do navegador para concluir o resgate após autenticação. Se o Supabase exigir confirmação de e-mail, o participante deve retornar ao aplicativo no mesmo navegador após confirmar; também poderá informar novamente o código se necessário.
+A tela `/join-2027` permite validar o código, entrar com conta existente ou criar conta. No cadastro novo, o participante informa o e-mail duas vezes; a aplicação valida o formato e compara os dois campos antes de chamar `signUp`. O código pendente é mantido temporariamente no `localStorage` do navegador para concluir o resgate após a autenticação.
 
-A configuração efetiva de confirmação de e-mail e URLs de redirecionamento do projeto ainda precisa ser conferida manualmente no Dashboard do Supabase antes da publicação. Não se presume que esteja habilitada ou desabilitada.
+**Configuração conferida manualmente no Dashboard em 09/12/2026, conforme informação do administrador do projeto:**
+- `Confirm email`: OFF.
+- `Allow new users to sign up`: ON.
+
+Com a confirmação desligada, o fluxo espera que `signUp` retorne uma sessão e que o componente global conclua o resgate automaticamente. A confirmação dupla reduz erros de digitação, mas não comprova a titularidade do endereço: o Supabase considera confirmado o e-mail informado sem verificar acesso à caixa postal.
+
+A configuração foi conferida pelo administrador; ainda não foi feito um teste ponta a ponta com uma conta Auth real. A ausência de sessão após `signUp` deve ser tratada como falha de configuração ou de fluxo, e não como cadastro concluído.
 
 ## Testes executados na branch
 
@@ -60,13 +66,13 @@ A configuração efetiva de confirmação de e-mail e URLs de redirecionamento d
 - Verificação de tipos da Edge Function.
 - Build e testes unitários do frontend.
 - Testes de integração PostgreSQL em banco descartável, incluindo criação, renovação, substituição, resgate, séries A/B/C, upsert da mesma equipe, bloqueio de transferência, revogação, rate limit e privilégios.
+- CI aprovado no commit `4301e3b27949683c63ef1b28c79b1100c6a7d431`.
 
 Esses testes não substituem o teste ponta a ponta com a configuração real de Supabase Auth.
 
 ## Pendências antes de produção
 
-1. Conferir manualmente a configuração de confirmação de e-mail e URLs de redirecionamento no Supabase Auth.
-2. Fazer teste ponta a ponta em ambiente isolado com Auth real.
-3. Revisar e transformar o SQL rascunho em migration somente após aprovação.
-4. Aplicar migration e publicar a Edge Function somente após autorização expressa.
-5. Integrar a PR somente após autorização expressa.
+1. Fazer teste ponta a ponta com Auth real em ambiente isolado, sem criar recursos pagos.
+2. Revisar e transformar o SQL rascunho em migration somente após aprovação.
+3. Aplicar migration e publicar a Edge Function somente após autorização expressa.
+4. Integrar a PR somente após autorização expressa.
