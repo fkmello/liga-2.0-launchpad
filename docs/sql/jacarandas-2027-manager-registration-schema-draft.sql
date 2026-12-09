@@ -115,8 +115,22 @@ create unique index league_manager_invites_one_current_per_season
 create index league_manager_seasons_season_idx
   on public.league_manager_seasons (season);
 
+-- Apoia consultas por técnico e verificações de integridade das FKs.
+create index league_manager_seasons_manager_idx
+  on public.league_manager_seasons (manager_id);
+
+create index league_cartola_teams_manager_idx
+  on public.league_cartola_teams (manager_id);
+
 create index league_team_seasons_manager_season_idx
   on public.league_team_seasons (manager_season_id);
+
+create index league_team_seasons_cartola_team_idx
+  on public.league_team_seasons (cartola_team_record_id);
+
+-- A função de rate limit remove registros antigos usando updated_at.
+create index league_manager_rate_limits_updated_at_idx
+  on public.league_manager_rate_limits (updated_at);
 
 create index league_manager_invites_expiry_idx
   on public.league_manager_invites (expires_at)
