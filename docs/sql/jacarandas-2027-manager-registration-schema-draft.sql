@@ -192,6 +192,21 @@ begin
     raise exception 'INVALID_TEAM_DATA';
   end if;
 
+  -- Evita criar convites que nunca poderão ser resgatados por causa de
+  -- titularidade legada. Se a conta já selecionada for a mesma titular,
+  -- permitimos o cadastro para que o resgate faça upsert sem duplicar.
+  if exists (
+    select 1
+    from jsonb_to_recordset(p_teams) as x(
+      team_name text, cartola_team_id text, serie text
+    )
+    join public.user_teams ut
+      on ut.id_cartola = btrim(x.cartola_team_id)
+    where p_auth_user_id is null or ut.user_id <> p_auth_user_id
+  ) then
+    raise exception 'TEAM_ALREADY_ASSIGNED_TO_ANOTHER_USER';
+  end if;
+
   if p_auth_user_id is not null then
     if not exists (select 1 from auth.users where id = p_auth_user_id) then
       raise exception 'AUTH_USER_NOT_FOUND';
