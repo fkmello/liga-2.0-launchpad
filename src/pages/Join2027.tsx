@@ -22,6 +22,7 @@ const Join2027 = () => {
   const [validating, setValidating] = useState(false);
   const [authMode, setAuthMode] = useState<AuthMode>("login");
   const [email, setEmail] = useState("");
+  const [emailConfirmation, setEmailConfirmation] = useState("");
   const [password, setPassword] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
   const [message, setMessage] = useState("");
@@ -86,8 +87,14 @@ const Join2027 = () => {
   };
 
   const authenticate = async () => {
-    if (!email.trim() || password.length < 6) {
-      toast({ variant: "destructive", title: "Confira seus dados", description: "Informe um e-mail válido e senha com pelo menos 6 caracteres." });
+    const normalizedEmail = email.trim();
+    const normalizedEmailConfirmation = emailConfirmation.trim();
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail) || password.length < 6) {
+      toast({ variant: "destructive", title: "Confira seus dados", description: "Informe um e-mail válido e uma senha com pelo menos 6 caracteres." });
+      return;
+    }
+    if (authMode === "signup" && normalizedEmail.toLowerCase() !== normalizedEmailConfirmation.toLowerCase()) {
+      toast({ variant: "destructive", title: "Os e-mails não conferem", description: "Digite o mesmo endereço de e-mail nos dois campos." });
       return;
     }
     setAuthLoading(true);
@@ -96,22 +103,21 @@ const Join2027 = () => {
     try {
       if (authMode === "login") {
         const { data, error } = await supabase.auth.signInWithPassword({
-          email: email.trim(),
+          email: normalizedEmail,
           password,
         });
         if (error) throw error;
         if (data.session) setMessage("Login confirmado. Estamos vinculando suas equipes.");
       } else {
         const { data, error } = await supabase.auth.signUp({
-          email: email.trim(),
+          email: normalizedEmail,
           password,
-          options: { emailRedirectTo: window.location.origin },
         });
         if (error) throw error;
         if (data.session) {
           setMessage("Conta criada. Estamos vinculando suas equipes.");
         } else {
-          setMessage("Conta criada. Confira seu e-mail e confirme o cadastro. Depois da confirmação, volte ao aplicativo neste navegador para concluir o vínculo.");
+          setMessage("Conta criada, mas o aplicativo não recebeu uma sessão automaticamente. A configuração de confirmação de e-mail do Supabase precisa ser conferida antes de concluir o vínculo.");
         }
       }
     } catch (error) {
@@ -198,6 +204,12 @@ const Join2027 = () => {
                     <Label>E-mail</Label>
                     <Input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="seu@email.com" />
                   </div>
+                  {authMode === "signup" && (
+                    <div className="space-y-2">
+                      <Label>Confirme seu e-mail</Label>
+                      <Input type="email" autoComplete="email" value={emailConfirmation} onChange={(event) => setEmailConfirmation(event.target.value)} placeholder="Digite novamente seu e-mail" />
+                    </div>
+                  )}
                   <div className="space-y-2">
                     <Label>Senha</Label>
                     <Input type="password" autoComplete={authMode === "login" ? "current-password" : "new-password"} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Mínimo de 6 caracteres" />
