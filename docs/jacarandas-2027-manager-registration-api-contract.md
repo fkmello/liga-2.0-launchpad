@@ -1,112 +1,72 @@
-# Liga Jacarandás 2027 — Contrato preliminar das operações
+# Liga Jacarandás 2027 — Contrato das operações
 
-> Documento de preparação. Não representa endpoints implantados. Nenhuma função foi publicada ou conectada ao Supabase.
+> Implementação preparada na branch de desenvolvimento. Ainda não implantada no Supabase de produção.
 
-## Princípios de isolamento
+## Isolamento e segurança
 
-- Usar Edge Functions novas e exclusivas para o cadastro Jacarandás.
-- Não modificar `invite-codes`, `redeem_invite_code`, `Register.tsx` ou o trigger `handle_new_user()` nesta etapa.
-- As funções administrativas devem validar o token com Auth e conferir `user_roles.role = 'admin'` no servidor.
-- Nunca enviar service role ao navegador.
-- O navegador não acessa diretamente as tabelas novas.
-- Operações que gravam várias tabelas devem ser atômicas no banco; não simular transação com várias chamadas REST independentes.
+- O fluxo novo usa exclusivamente a Edge Function `manager-registration`.
+- O fluxo legado `invite-codes`, `redeem_invite_code()`, `Register.tsx` e o trigger `handle_new_user()` permanecem intocados.
+- A service role é usada somente no servidor; nunca é enviada ao navegador.
+- As tabelas novas não são acessadas diretamente pelo frontend.
+- Ações administrativas validam a sessão e o papel `admin` no servidor.
+- O SQL em `docs/sql/jacarandas-2027-manager-registration-schema-draft.sql` continua sendo rascunho, não uma migration executável.
 
-## Edge Function administrativa (rascunho de implementação)\n\nA função isolada `manager-registration` implementa as ações administrativas `accounts`, `list`, `create`, `renew` e `revoke`. Todas exigem sessão autenticada e validação de `user_roles.role = 'admin'` no servidor. A listagem de contas usa paginação da API Admin Auth (até 100 por página) e exclui contas já vinculadas. O código bruto é devolvido somente na criação/renovação; apenas o hash é armazenado.\n\nAs ações de gravação chamam RPCs transacionais com privilégios restritos. O SQL permanece rascunho e precisa ser revisado/testado antes de virar migration.\n\n## Operações administrativas planejadas
+## Edge Function `manager-registration`
 
-### `manager-registration?action=list` — GET
+### Ações administrativas — exigem autenticação e papel admin
 
-Lista técnicos e suas inscrições, com paginação.
+- `GET?action=accounts`: lista contas Auth disponíveis para associação, com paginação; contas já ligadas a outro técnico não são oferecidas.
+- `GET?action=list`: lista técnicos, inscrições, equipes e histórico de convites, com paginação.
+- `POST?action=create`: cria técnico, inscrição sazonal, equipes e primeiro convite em uma transação.
+- `POST?action=renew`: emite novo código para inscrição ainda pendente e sem resgate; invalida o código anterior.
+- `POST?action=revoke`: revoga convite ainda não utilizado.
 
-Resposta mínima:
-- técnico: `id`, `display_name`, `auth_user_id`
-- temporada: `id`, `season`, `status`
-- equipes: `id` (ID interno do registro da equipe), `cartola_team_id` (ID externo da equipe no Cartola), `team_name_snapshot`, `cartola_team_id` (externo), `serie` (`A`, `B` ou `C`)
-- convite: datas e estado derivado, nunca `code_hash`
+O código bruto é devolvido ao administrador somente na criação ou renovação. O banco armazena apenas o hash SHA-256.
 
-### `manager-registration?action=accounts` — GET
+### Ações do participante
 
-Lista contas Auth para seleção pelo administrador.
-- Paginação real usando página/perPage da API Admin.
-- Retornar somente `user_id`, nome de perfil e e-mail.
-- Não carregar todos os usuários em uma única página.
-- Não associar automaticamente por nome ou e-mail.
-- Excluir da seleção contas já vinculadas a outro técnico; o servidor valida novamente no salvamento.
+- `POST?action=validate`: endpoint público; normaliza e valida o código. Responde somente se está válido, sem revelar identidade, e-mail, equipes ou conta associada.
+- `POST?action=redeem`: exige sessão autenticada; revalida o convite e conclui o vínculo em uma transação.
 
-### `manager-registration?action=create` — POST
+A validação e o resgate usam rate limit persistente por HMAC. O IP bruto não é armazenado. No resgate, o limite considera também a identidade autenticada.
 
-Entrada:
-- `display_name`
-- `season` (inicialmente 2027)
-- `auth_user_id` opcional
-- `teams[]`: `team_name`, `cartola_team_id`, `serie` (`A`, `B` ou `C`)
+## Regras de cadastro
 
-Validações:
-- Nome e equipes não vazios.
-- Pelo menos uma equipe.
-- Cada equipe deve informar `serie` como `A`, `B` ou `C`; a série é armazenada no snapshot da temporada, pois pode mudar nos anos seguintes.
-- No resgate, inserir `user_teams.serie` com A/B/C e `user_teams.league` com `brasileirao` para todas as equipes. Os códigos antigos `L` e `W` não fazem parte do novo fluxo.
-- IDs externos do Cartola sem duplicidade dentro do pedido e sem titularidade anterior. O campo `league_cartola_teams.id` é o ID interno; `league_cartola_teams.cartola_team_id` é o identificador externo do Cartola.
-- Conta Auth existente e não vinculada a outro técnico.
-- Um cadastro por técnico/temporada.
-- Criação do técnico, equipes, snapshot sazonal e primeiro convite em uma única transação.
+- Um técnico pode ter uma ou várias equipes.
+- Cada equipe informa nome, ID Cartola externo e série A/B/C.
+- A série é preservada no snapshot sazonal e copiada para `user_teams.serie`.
+- Todas as equipes deste fluxo usam `user_teams.league = 'brasileirao'`.
+- O ID interno de `league_cartola_teams` é distinto do identificador externo `cartola_team_id`.
+- Um ID Cartola não pode ser cadastrado para outro técnico nem transferido para outra conta.
+- Se a equipe já estiver vinculada à mesma conta, o resgate atualiza a linha existente sem duplicá-la.
+- O resgate atualiza o perfil com o nome do técnico e o nome da primeira equipe.
+- O convite é de uso único; resgates concorrentes ou repetidos são bloqueados.
 
-Resposta: cadastro resumido + código bruto do convite uma única vez + validade. O código bruto não deve ser persistido.
+## Renovação e estados do convite
 
-### `manager-registration?action=renew` — POST
+A renovação só é permitida enquanto a inscrição estiver pendente e nenhum convite tiver sido utilizado. O código anterior é marcado como substituído e permanece no histórico. Uma inscrição resgatada não pode receber novo convite.
 
-Entrada: `manager_season_id`.
+O estado exibido é derivado dos campos do convite, nesta ordem: utilizado, revogado, substituído, expirado e aguardando.
 
-- Permitir renovação somente se `league_manager_seasons.status = 'pending'` e não existir convite com `used_at` preenchido; inscrições encerradas ou registradas não podem receber novos códigos.
-- O banco também deve impedir uma segunda emissão após resgate: o índice de unicidade mantém o convite utilizado ocupando a vaga da inscrição.
-- Marcar o convite anterior como substituído e criar o próximo atomicamente.
-- O novo código invalida o anterior.
-- Preservar todos os convites antigos para auditoria.
-- Retornar o novo código bruto uma única vez.
+## Autenticação e confirmação de e-mail
 
-### `manager-registration?action=revoke` — POST
+A tela `/join-2027` permite validar o código, entrar com conta existente ou criar conta. O código pendente é mantido temporariamente no `localStorage` do navegador para concluir o resgate após autenticação. Se o Supabase exigir confirmação de e-mail, o participante deve retornar ao aplicativo no mesmo navegador após confirmar; também poderá informar novamente o código se necessário.
 
-Entrada: `invite_id`.
+A configuração efetiva de confirmação de e-mail e URLs de redirecionamento do projeto ainda precisa ser conferida manualmente no Dashboard do Supabase antes da publicação. Não se presume que esteja habilitada ou desabilitada.
 
-- Revogar somente convite ainda não utilizado/substituído.
-- Não apagar técnico, equipes, inscrição ou histórico.
+## Testes executados na branch
 
-## Operações do participante planejadas
+- Testes unitários Deno do helper de convites e validações.
+- Verificação de tipos da Edge Function.
+- Build e testes unitários do frontend.
+- Testes de integração PostgreSQL em banco descartável, incluindo criação, renovação, substituição, resgate, séries A/B/C, upsert da mesma equipe, bloqueio de transferência, revogação, rate limit e privilégios.
 
-### `manager-registration?action=validate` — POST público
+Esses testes não substituem o teste ponta a ponta com a configuração real de Supabase Auth.
 
-Entrada: código.
+## Pendências antes de produção
 
-- Normalizar e calcular SHA-256 no servidor.
-- Resposta genérica para código inexistente, expirado, substituído, revogado ou utilizado.
-- Para código válido, retornar somente o tipo de próximo passo necessário (conta vinculada ou criação de conta), sem e-mail, nome ou lista de equipes.
-- Implementar rate limit persistente antes de disponibilizar publicamente: limite por IP usando HMAC com segredo do servidor; persistir somente o HMAC, nunca o IP em texto. A validação responde apenas se o código está válido, sem revelar nome, e-mail, equipes ou se há conta previamente vinculada.
-
-### `manager-registration?action=redeem` — POST autenticado
-
-Entrada: código.
-
-- Revalidar tudo no momento do resgate; não confiar em uma validação anterior.
-- Se houver conta previamente vinculada, exigir que o usuário autenticado seja exatamente ela.
-- Se não houver conta vinculada, associar a conta autenticada somente dentro da mesma transação que conclui o resgate.
-- Inserir todas as equipes da inscrição em conjunto em `user_teams`, com `serie` A/B/C e `league = 'brasileirao'`.
-- Se a mesma equipe já estiver vinculada à mesma conta no Brasileirão, atualizar nome/série sem duplicar. Se o ID Cartola estiver vinculado a outra conta em qualquer liga, bloquear a transferência.
-- Atualizar o perfil com o nome do técnico e o nome da primeira equipe.
-- Marcar convite como utilizado e inscrição como registrada na mesma transação.
-- Impedir resgate concorrente, repetido ou com usuário diferente.
-
-## Segurança de validação e resgate\n\n- `manager_registration_consume_rate_limit` aplica janelas persistentes de 60 segundos para `validate` e `redeem`; a Edge Function calcula HMAC do IP de origem e, no resgate, também do ID do usuário. Nenhum IP em texto é armazenado.\n- `manager_registration_redeem` bloqueia o convite com `FOR UPDATE`, valida conta/técnico/equipes e conclui a associação em uma única transação.\n- A série sazonal é copiada para `user_teams.serie`; todas as equipes deste fluxo usam `user_teams.league = 'brasileirao'`.\n\n## Estado apresentado na interface
-
-O estado é derivado dos campos do convite:
-1. utilizado, se `used_at` estiver preenchido;
-2. revogado, se `revoked_at` estiver preenchido;
-3. substituído, se `superseded_at` estiver preenchido;
-4. expirado, se ainda estiver pendente e `expires_at <= now()`;
-5. aguardando, nos demais casos.
-
-## Pontos ainda não fechados
-
-- Estratégia de rate limit persistente no banco, sem armazenamento desnecessário de IP.
-- RPCs transacionais e tratamento de concorrência.
-- Confirmação de e-mail do Supabase Auth e o retorno do participante após confirmação.
-- Regras de edição de nome de técnico e snapshot de equipe depois do cadastro.
-- Política de correção excepcional de titularidade de ID Cartola, mantendo o bloqueio de transferência no fluxo normal.
+1. Conferir manualmente a configuração de confirmação de e-mail e URLs de redirecionamento no Supabase Auth.
+2. Fazer teste ponta a ponta em ambiente isolado com Auth real.
+3. Revisar e transformar o SQL rascunho em migration somente após aprovação.
+4. Aplicar migration e publicar a Edge Function somente após autorização expressa.
+5. Integrar a PR somente após autorização expressa.
