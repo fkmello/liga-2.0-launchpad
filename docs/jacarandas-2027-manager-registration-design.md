@@ -145,7 +145,8 @@ A partir das mudanças de Data API do Supabase em 2026, não se deve presumir qu
 - O código não autentica o usuário e não substitui a senha.
 - O endpoint público de validação retorna apenas o tipo de fluxo necessário, sem e-mail, nome completo ou dados das equipes.
 - Aplicar limite de tentativas e respostas genéricas para reduzir enumeração de códigos.
-- Não depender de `localStorage` para guardar o código entre cadastro e login. Se o projeto exigir confirmação de e-mail, o usuário poderá retornar após confirmar o e-mail e informar novamente o código ainda não utilizado.
+- Decisão de implementação: o código validado fica temporariamente em `localStorage` para permitir o resgate automático quando a sessão surgir após `signUp`; ele é removido após resgate bem-sucedido. Em caso de falha, permanece para permitir nova tentativa no mesmo navegador.
+- A configuração de Auth escolhida para este projeto mantém `Confirm email` desligado e `Allow new users to sign up` ligado. Isso permite esperar uma sessão imediata após `signUp`, mas não comprova que o usuário controla o endereço de e-mail informado.
 
 ### Compatibilidade com o fluxo atual
 
@@ -177,18 +178,20 @@ Não alterar o trigger de Auth nem a função atual de resgate para implementar 
 2. Backend verifica se o convite está válido e informa apenas se o fluxo exige login de conta existente ou criação de conta.
 3. Se já houver conta vinculada, participante informa e-mail e senha e autentica normalmente.
 4. Se não houver conta vinculada, participante cria sua conta com e-mail e senha.
-5. Se a confirmação de e-mail estiver habilitada, conclui a confirmação e retorna para informar o código novamente.
-6. Depois de autenticado, o backend confere a identidade da conta e resgata o convite atomicamente.
-7. Todas as equipes cadastradas para aquele técnico são inscritas na temporada.
+5. No cadastro novo, o formulário pede o e-mail duas vezes e compara os valores antes de criar a conta.
+6. Com `Confirm email` desligado, o Supabase deve retornar uma sessão; o componente global usa o código temporário e conclui o resgate automaticamente.
+7. Depois de autenticado, o backend confere a identidade da conta e resgata o convite atomicamente.
+8. Todas as equipes cadastradas para aquele técnico são inscritas na temporada.
 
-## Pré-requisitos a confirmar antes da implementação do fluxo de participante
+## Configuração e verificações de Auth
 
-- Configuração atual de confirmação de e-mail do Supabase Auth.
-- Política atual de senha e rate limits do Auth.
-- Comportamento de e-mail duplicado no fluxo hospedado.
-- A lista de usuários administrativos deve oferecer paginação completa.
+Em 09/12/2026, o administrador confirmou manualmente no Dashboard do Supabase:
+- `Confirm email`: OFF.
+- `Allow new users to sign up`: ON.
 
-A configuração de confirmação de e-mail não foi confirmada pelas ferramentas disponíveis nesta auditoria. Portanto, o fluxo acima trata a confirmação como condicional e não presume que esteja ligada ou desligada.
+Com a confirmação desligada, o Supabase considera confirmado o endereço informado sem provar que o participante controla a caixa postal. A comparação dos dois campos reduz erros de digitação, mas não substitui verificação de posse.
+
+Ainda falta testar ponta a ponta com uma conta Auth real em ambiente isolado. A lista administrativa de contas usa paginação.
 
 ## Plano de implementação
 
