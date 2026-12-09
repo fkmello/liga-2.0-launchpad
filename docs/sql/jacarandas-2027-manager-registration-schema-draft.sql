@@ -430,6 +430,7 @@ declare
   v_invite public.league_manager_invites%rowtype;
   v_season public.league_manager_seasons%rowtype;
   v_manager public.league_managers%rowtype;
+  v_manager_season_id uuid;
   v_team record;
   v_team_count integer := 0;
   v_first_team_name text;
@@ -443,9 +444,32 @@ begin
     raise exception 'AUTH_USER_NOT_FOUND';
   end if;
 
+  -- Ordem global de bloqueio: inscrição sazonal -> convite -> técnico.
+  -- A renovação já bloqueia primeiro a inscrição; manter a mesma ordem evita
+  -- deadlock entre um resgate e uma renovação concorrentes.
+  select manager_season_id into v_manager_season_id
+  from public.league_manager_invites
+  where code_hash = p_code_hash;
+
+  if not found then
+    raise exception 'INVITE_INVALID_OR_EXPIRED';
+  end if;
+
+  select * into v_season
+  from public.league_manager_seasons
+  where id = v_manager_season_id
+  for update;
+
+  if not found or v_season.status <> 'pending' then
+    raise exception 'REGISTRATION_NOT_AVAILABLE';
+  end if;
+
+  -- Releitura com bloqueio após obter o lock da inscrição: se uma renovação
+  -- venceu a corrida, o convite antigo já estará marcado como substituído.
   select * into v_invite
   from public.league_manager_invites
   where code_hash = p_code_hash
+    and manager_season_id = v_manager_season_id
   for update;
 
   if not found or v_invite.used_at is not null
@@ -453,15 +477,6 @@ begin
      or v_invite.superseded_at is not null
      or v_invite.expires_at <= now() then
     raise exception 'INVITE_INVALID_OR_EXPIRED';
-  end if;
-
-  select * into v_season
-  from public.league_manager_seasons
-  where id = v_invite.manager_season_id
-  for update;
-
-  if not found or v_season.status <> 'pending' then
-    raise exception 'REGISTRATION_NOT_AVAILABLE';
   end if;
 
   select * into v_manager
