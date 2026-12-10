@@ -10,6 +10,7 @@
 - As tabelas novas não são acessadas diretamente pelo frontend.
 - Ações administrativas validam a sessão e o papel `admin` no servidor.
 - O SQL em `docs/sql/jacarandas-2027-manager-registration-schema-draft.sql` continua sendo rascunho, não uma migration executável.
+- Em 10/12/2026 foi feita conferência remota somente de leitura: `user_teams` contém `user_id`, `id_cartola`, `team_name`, `serie` e `league`; seu índice único `(user_id, id_cartola, league)` corresponde exatamente ao alvo do `ON CONFLICT` do resgate. As colunas obrigatórias `profiles.team_name` e `profiles.cartoleiro_name` também são atualizadas pela RPC.
 
 ## Edge Function `manager-registration`
 
@@ -38,6 +39,7 @@ A validação e o resgate usam rate limit persistente por HMAC. O IP bruto não 
 - Todas as equipes deste fluxo usam `user_teams.league = 'brasileirao'`.
 - O ID interno de `league_cartola_teams` é distinto do identificador externo `cartola_team_id`.
 - Um ID Cartola não pode ser cadastrado para outro técnico nem transferido para outra conta.
+- A verificação de titularidade é feita antes da gravação. Uma condição de corrida extremamente rara com um fluxo legado foi avaliada e aceita como risco residual; não será criada restrição global nem alterada a tabela legada `user_teams`.
 - Se a equipe já estiver vinculada à mesma conta, o resgate atualiza a linha existente sem duplicá-la.
 - O resgate atualiza o perfil com o nome do técnico e o nome da primeira equipe.
 - O convite é de uso único; resgates concorrentes ou repetidos são bloqueados.
@@ -75,6 +77,6 @@ Esses testes não substituem o teste ponta a ponta com a configuração real de 
 ## Pendências antes de produção
 
 1. Fazer teste ponta a ponta com Auth real em ambiente isolado, sem criar recursos pagos.
-2. Revisar e transformar o SQL rascunho em migration somente após aprovação.
+2. Revalidar o schema remoto e transformar o SQL rascunho em migration somente após aprovação. A compatibilidade do índice de upsert, colunas e políticas atuais foi conferida em leitura em 10/12/2026.
 3. Aplicar migration e publicar a Edge Function somente após autorização expressa.
 4. Integrar a PR somente após autorização expressa.
