@@ -141,4 +141,109 @@ assert(teams.every((team) => team.league === "brasileirao"), "A team was linked 
 assert(new Set(teams.map((team) => team.serie)).size === 3, "A/B/C series were not preserved.");
 assert(profile?.cartoleiro_name === "Técnico E2E", "Profile cartoleiro_name was not synchronized.");
 
+
+// Existing-account flow: the invitation is pre-bound to one Auth account.
+const existingEmail = `manager-existing-${suffix}@example.test`;
+const wrongEmail = `manager-wrong-${suffix}@example.test`;
+const existingTeams = ["A", "B", "C"].map((serie) => `ci-existing-${serie}-${suffix}`);
+const { data: existingCreated, error: existingCreateError } =
+  await service.auth.admin.createUser({
+    email: existingEmail,
+    password,
+    email_confirm: true,
+  });
+if (existingCreateError || !existingCreated.user) {
+  throw new Error(`Could not create pre-existing manager account: ${existingCreateError?.message ?? "missing user"}`);
+}
+const existingUserId = existingCreated.user.id;
+
+const existingRegistration = await functionRequest("create", {
+  token: adminLogin.session.access_token,
+  body: {
+    display_name: "Técnico Conta Existente E2E",
+    season: 2027,
+    auth_user_id: existingUserId,
+    teams: existingTeams.map((cartola_team_id, index) => ({
+      team_name: `Equipe Existente E2E ${index + 1}`,
+      cartola_team_id,
+      serie: ["A", "B", "C"][index],
+    })),
+  },
+});
+assert(existingRegistration.code, "Existing-account registration did not return an invite code.");
+
+const { data: wrongSignup, error: wrongSignupError } = await anon.auth.signUp({
+  email: wrongEmail,
+  password,
+});
+if (wrongSignupError || !wrongSignup.user?.id || !wrongSignup.session?.access_token) {
+  throw new Error(`Could not create wrong-account test user: ${wrongSignupError?.message ?? "missing user/session"}`);
+}
+
+const wrongResponse = await fetch(
+  `${apiUrl}/functions/v1/manager-registration?action=redeem`,
+  {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      apikey: anonKey,
+      Authorization: `Bearer ${wrongSignup.session.access_token}`,
+    },
+    body: JSON.stringify({ code: existingRegistration.code }),
+  },
+);
+const wrongPayload = await wrongResponse.json();
+assert(wrongResponse.status === 403, `Wrong account redemption should return 403, got ${wrongResponse.status}: ${JSON.stringify(wrongPayload)}`);
+assert(
+  String(wrongPayload.error || "").includes("outra conta"),
+  "Wrong-account redemption did not return the expected account-mismatch message.",
+);
+
+const [{ data: inviteAfterWrongAttempt, error: inviteAfterWrongError },
+  { data: managerAfterWrongAttempt, error: managerAfterWrongError },
+  { data: wrongUserTeams, error: wrongUserTeamsError }] = await Promise.all([
+  service.from("league_manager_invites").select("used_at, used_by").eq("id", existingRegistration.invite_id).single(),
+  service.from("league_managers").select("auth_user_id").eq("id", existingRegistration.manager_id).single(),
+  service.from("user_teams").select("id_cartola").eq("user_id", wrongSignup.user.id).in("id_cartola", existingTeams),
+]);
+for (const error of [inviteAfterWrongError, managerAfterWrongError, wrongUserTeamsError]) {
+  if (error) throw error;
+}
+assert(!inviteAfterWrongAttempt?.used_at && !inviteAfterWrongAttempt?.used_by, "Wrong account attempt consumed the invitation.");
+assert(managerAfterWrongAttempt?.auth_user_id === existingUserId, "Wrong account attempt changed the permanent manager link.");
+assert(wrongUserTeams?.length === 0, "Wrong account attempt created team links.");
+
+const { data: existingLogin, error: existingLoginError } =
+  await anon.auth.signInWithPassword({ email: existingEmail, password });
+if (existingLoginError || !existingLogin.session?.access_token) {
+  throw new Error(`Pre-existing manager login failed: ${existingLoginError?.message ?? "missing session"}`);
+}
+const existingRedeemed = await functionRequest("redeem", {
+  token: existingLogin.session.access_token,
+  body: { code: existingRegistration.code },
+});
+assert(existingRedeemed.success === true, "Correct pre-existing account could not redeem its invitation.");
+assert(existingRedeemed.team_count === 3, "Existing-account redemption did not report all three teams.");
+
+const [{ data: existingManager, error: existingManagerError },
+  { data: existingSeason, error: existingSeasonError },
+  { data: existingInvite, error: existingInviteError },
+  { data: existingLinkedTeams, error: existingLinkedTeamsError }] = await Promise.all([
+  service.from("league_managers").select("auth_user_id").eq("id", existingRegistration.manager_id).single(),
+  service.from("league_manager_seasons").select("status").eq("id", existingRegistration.manager_season_id).single(),
+  service.from("league_manager_invites").select("used_at, used_by").eq("id", existingRegistration.invite_id).single(),
+  service.from("user_teams").select("id_cartola, serie, league").eq("user_id", existingUserId).in("id_cartola", existingTeams),
+]);
+for (const error of [existingManagerError, existingSeasonError, existingInviteError, existingLinkedTeamsError]) {
+  if (error) throw error;
+}
+assert(existingManager?.auth_user_id === existingUserId, "Existing manager permanent link changed after correct redemption.");
+assert(existingSeason?.status === "registered", "Existing-account season was not marked registered.");
+assert(existingInvite?.used_at && existingInvite?.used_by === existingUserId, "Existing-account invite was not consumed by the intended account.");
+assert(existingLinkedTeams?.length === 3, "Existing account did not receive all three teams.");
+assert(existingLinkedTeams.every((team) => team.league === "brasileirao"), "Existing-account teams were linked to the wrong league.");
+assert(new Set(existingLinkedTeams.map((team) => team.serie)).size === 3, "Existing-account A/B/C series were not preserved.");
+
+console.log("PASS: existing-account prebinding, wrong-account 403 rejection without side effects, and successful redemption by the intended account.");
+
 console.log("PASS: local Auth signup, manager-registration admin create, public validate, authenticated redeem, profile sync, invite consumption and all three team links.");
