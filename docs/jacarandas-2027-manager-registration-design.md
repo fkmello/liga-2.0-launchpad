@@ -191,7 +191,7 @@ Em 09/12/2026, o administrador confirmou manualmente no Dashboard do Supabase:
 
 Com a confirmação desligada, o Supabase considera confirmado o endereço informado sem provar que o participante controla a caixa postal. A comparação dos dois campos reduz erros de digitação, mas não substitui verificação de posse.
 
-Ainda falta testar ponta a ponta com uma conta Auth real em ambiente isolado. A lista administrativa de contas usa paginação.
+A validação ponta a ponta com Supabase Auth e a Edge Function foi concluída em ambiente local descartável em 10/12/2026. A lista administrativa de contas usa paginação.
 
 ## Plano de implementação
 
@@ -200,7 +200,7 @@ Ainda falta testar ponta a ponta com uma conta Auth real em ambiente isolado. A 
 3. **Backend do participante:** validação mínima do código, autenticação e resgate transacional.
 4. **Painel administrativo:** telas de listagem, cadastro, detalhes e histórico de convites.
 5. **Entrada do participante:** tela de código e ramificações de login/cadastro.
-6. **Testes:** duplicidade de ID Cartola, homônimos, conta já vinculada, convite expirado, renovação, substituição, resgate repetido, tentativa com conta errada, múltiplas equipes, e isolamento dos convites das outras competições.
+6. **Testes:** foram executados testes unitários, de tipos, integração PostgreSQL e ponta a ponta local com Auth/Edge Function para criação, validação, cadastro novo, resgate, perfil e múltiplas equipes. Permanecem como cenários adicionais úteis: renovação/revogação via Edge Function, conta existente vinculada, tentativa de resgate com conta errada e fluxo completo de interface.
 7. **Histórico legado:** associação de 2018–2026 com confirmação explícita, sem inferências ambíguas.
 
 ## Critérios de aceite da primeira etapa
