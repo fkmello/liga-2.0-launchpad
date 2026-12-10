@@ -90,7 +90,13 @@ jobs:
       - name: Start isolated local Supabase Auth stack
         run: npx --yes supabase@latest start --exclude studio,mailpit,storage-api,imgproxy,realtime,postgres-meta,edge-runtime,logflare,vector,supavisor
       - name: Export isolated local Supabase credentials
-        run: npx --yes supabase@latest status -o env >> "$GITHUB_ENV"
+        shell: bash
+        run: |
+          eval "$(npx --yes supabase@latest status -o env)"
+          {
+            printf 'API_URL=%s\\n' "$API_URL"
+            printf 'ANON_KEY=%s\\n' "$ANON_KEY"
+          } >> "$GITHUB_ENV"
       - name: Verify signup returns a usable session with email confirmation disabled
         run: node scripts/test-supabase-auth-signup.mjs
       - name: Stop isolated local Supabase stack
