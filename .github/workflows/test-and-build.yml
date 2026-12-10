@@ -74,3 +74,25 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d season_history_test -v ON_ERROR_STOP=1 -f supabase/tests/manager_registration_integration.sql
+
+  supabase-auth-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Supabase JavaScript client
+        run: npm install --no-save --no-package-lock --no-audit --no-fund @supabase/supabase-js
+      - name: Start isolated local Supabase Auth stack
+        run: npx --yes supabase@latest start --exclude studio,mailpit,storage-api,imgproxy,realtime,postgres-meta,edge-runtime,logflare,vector,supavisor
+      - name: Export isolated local Supabase credentials
+        run: npx --yes supabase@latest status -o env >> "$GITHUB_ENV"
+      - name: Verify signup returns a usable session with email confirmation disabled
+        run: node scripts/test-supabase-auth-signup.mjs
+      - name: Stop isolated local Supabase stack
+        if: always()
+        run: npx --yes supabase@latest stop --no-backup
