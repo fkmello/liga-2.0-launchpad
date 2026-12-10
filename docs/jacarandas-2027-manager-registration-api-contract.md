@@ -9,7 +9,7 @@
 - A service role é usada somente no servidor; nunca é enviada ao navegador.
 - As tabelas novas não são acessadas diretamente pelo frontend.
 - Ações administrativas validam a sessão e o papel `admin` no servidor.
-- O SQL em `docs/sql/jacarandas-2027-manager-registration-schema-draft.sql` continua sendo rascunho, não uma migration executável.
+- O arquivo `supabase/migrations/20261210153745_jacarandas_2027_manager_registration.sql` foi gerado pelo Supabase CLI oficial e contém o SQL revisado. O arquivo está apenas preparado na branch: não foi aplicado a nenhum banco. O arquivo `docs/sql/jacarandas-2027-manager-registration-schema-draft.sql` permanece como referência de revisão.
 - Em 10/12/2026 foi feita conferência remota somente de leitura: `user_teams` contém `user_id`, `id_cartola`, `team_name`, `serie` e `league`; seu índice único `(user_id, id_cartola, league)` corresponde exatamente ao alvo do `ON CONFLICT` do resgate. As colunas obrigatórias `profiles.team_name` e `profiles.cartoleiro_name` também são atualizadas pela RPC.
 
 ## Edge Function `manager-registration`
@@ -71,12 +71,13 @@ A configuração foi conferida pelo administrador; ainda não foi feito um teste
 - CI aprovado no commit `1e845f22549bca14f99d6eb83f2905413c416f88`, execução [#48346476185](https://github.com/fkmello/liga-2.0-launchpad/actions/runs/48346476185): testes unitários, build, testes Deno, verificação de tipos e integração PostgreSQL em banco descartável.
 - Um smoke test separado do Supabase Auth foi retirado do CI porque o container isolado exigia a inicialização completa do schema interno `auth`; a tentativa não validou o fluxo de cadastro e não deve ser interpretada como falha da implementação.
 - O teste ponta a ponta com Auth real continua pendente; não foi criado usuário de teste nem alterada configuração remota por ferramentas.
+- A migration preparada foi conferida byte a byte contra o conteúdo SQL do rascunho, removendo somente o `BEGIN`/`COMMIT` externo e os comentários de pendências, e o CI do commit `79ce85dcd43236dfe28b2e1e9307adb9c4f05bb3` passou na execução [#48582883928](https://github.com/fkmello/liga-2.0-launchpad/actions/runs/48582883928).
 
 Esses testes não substituem o teste ponta a ponta com a configuração real de Supabase Auth.
 
 ## Pendências antes de produção
 
 1. Fazer teste ponta a ponta com Auth real em ambiente isolado, sem criar recursos pagos.
-2. Revalidar o schema remoto e transformar o SQL rascunho em migration somente após aprovação. A compatibilidade do índice de upsert, colunas e políticas atuais foi conferida em leitura em 10/12/2026.
+2. Revalidar o schema remoto, privilégios e RLS imediatamente antes da implantação. A migration já está preparada em `supabase/migrations/20261210153745_jacarandas_2027_manager_registration.sql`; sua geração não aplicou alterações ao banco. A compatibilidade do índice de upsert, colunas e políticas atuais foi conferida em leitura em 10/12/2026.
 3. Aplicar migration e publicar a Edge Function somente após autorização expressa.
 4. Integrar a PR somente após autorização expressa.
