@@ -9,6 +9,9 @@
 -- redeem_invite_code, user_teams, profiles ou Auth.
 -- A RPC nova de resgate lê e grava/upserta user_teams e atualiza profiles;
 -- o trigger handle_new_user() e a função legada permanecem intocados.
+-- Schema remoto conferido em leitura em 10/12/2026: colunas de user_teams e
+-- profiles, índice único (user_id, id_cartola, league), trigger Auth e políticas
+-- RLS existentes são compatíveis com este desenho. Revalidar antes da implantação.
 
 begin;
 
@@ -107,9 +110,8 @@ comment on table public.league_manager_rate_limits is
 
 -- No máximo um convite não substituído e não revogado por inscrição.
 -- O índice também mantém convites utilizados bloqueando nova emissão para a
--- mesma inscrição. A renovação só pode ocorrer após expiração ou revogação;
--- nunca depois do resgate. A operação deve marcar o anterior como substituído
--- antes de inserir o novo, dentro da mesma transação.
+-- mesma inscrição. A renovação pode ocorrer enquanto a inscrição estiver
+-- pendente e sem resgate; o convite anterior é substituído na mesma transação.
 create unique index league_manager_invites_one_current_per_season
   on public.league_manager_invites (manager_season_id)
   where superseded_at is null
@@ -608,9 +610,16 @@ to service_role;
 commit;
 
 -- PENDÊNCIAS ANTES DE CONVERTER EM MIGRATION:
--- 1. Revisar privilégios/default privileges e RLS contra o schema remoto atual.
--- 2. Definir trigger updated_at para league_managers (ou atualizar explicitamente).
--- 3. Revisar RPC de resgate contra o schema real de user_teams e testar concorrência/idempotência.
--- 4. Definir retenção/limpeza dos contadores de rate limit e validar os limites operacionais.
--- 5. Testar códigos expirados/revogados/substituídos/usados e conflitos de titularidade.
--- 6. Validar o fluxo completo em ambiente isolado antes de qualquer aplicação em produção.
+-- 1. Revalidar schema, privilégios e RLS no momento da implantação (checagem remota
+--    read-only realizada em 10/12/2026; user_teams tem índice único compatível com
+--    ON CONFLICT (user_id, id_cartola, league)).
+-- 2. updated_at de league_managers é atualizado explicitamente na RPC de resgate;
+--    não é necessário criar trigger adicional.
+-- 3. A proteção contra titularidade conflitante foi testada no PostgreSQL isolado.
+--    A condição de corrida rara com fluxos legados foi aceita como risco residual;
+--    não criar trava global nem alterar user_teams para este projeto.
+-- 4. A limpeza do rate limit remove registros com updated_at acima de 2 dias;
+--    revisar limites operacionais após observar uso real.
+-- 5. Testes unitários e de integração cobrem estados e conflitos principais.
+-- 6. Teste ponta a ponta com Supabase Auth real continua pendente. Validar em
+--    ambiente isolado antes de aplicar em produção.
