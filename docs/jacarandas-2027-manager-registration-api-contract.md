@@ -66,7 +66,9 @@ A configuração foi conferida pelo administrador; ainda não foi feito um teste
 - Verificação de tipos da Edge Function.
 - Build e testes unitários do frontend.
 - Testes de integração PostgreSQL em banco descartável, incluindo criação, renovação, substituição, resgate, séries A/B/C, upsert da mesma equipe, bloqueio de transferência, revogação, rate limit e privilégios.
-- CI aprovado no commit `4301e3b27949683c63ef1b28c79b1100c6a7d431`.
+- CI aprovado no commit `1e845f22549bca14f99d6eb83f2905413c416f88`, execução [#48346476185](https://github.com/fkmello/liga-2.0-launchpad/actions/runs/48346476185): testes unitários, build, testes Deno, verificação de tipos e integração PostgreSQL em banco descartável.
+- Um smoke test separado do Supabase Auth foi retirado do CI porque o container isolado exigia a inicialização completa do schema interno `auth`; a tentativa não validou o fluxo de cadastro e não deve ser interpretada como falha da implementação.
+- O teste ponta a ponta com Auth real continua pendente; não foi criado usuário de teste nem alterada configuração remota por ferramentas.
 
 Esses testes não substituem o teste ponta a ponta com a configuração real de Supabase Auth.
 
