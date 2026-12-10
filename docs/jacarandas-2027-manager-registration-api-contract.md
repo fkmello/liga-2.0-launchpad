@@ -60,24 +60,24 @@ A tela `/join-2027` permite validar o código, entrar com conta existente ou cri
 
 Com a confirmação desligada, o fluxo espera que `signUp` retorne uma sessão e que o componente global conclua o resgate automaticamente. A confirmação dupla reduz erros de digitação, mas não comprova a titularidade do endereço: o Supabase considera confirmado o e-mail informado sem verificar acesso à caixa postal.
 
-A configuração foi conferida pelo administrador; ainda não foi feito um teste ponta a ponta com uma conta Auth real. A ausência de sessão após `signUp` deve ser tratada como falha de configuração ou de fluxo, e não como cadastro concluído.
+A configuração foi conferida pelo administrador. Em 10/12/2026, o CI executou teste isolado do Auth local: `signUp` retornou sessão, `getUser` confirmou a conta e `signInWithPassword` funcionou. O teste integrado também confirmou que o trigger cria o perfil necessário antes do resgate. Isso valida o ambiente local descartável; não altera nem comprova por si só a configuração remota de produção. A ausência de sessão após `signUp` deve ser tratada como falha de configuração ou de fluxo, e não como cadastro concluído.
 
 ## Testes executados na branch
 
-- Testes unitários Deno do helper de convites e validações.
-- Verificação de tipos da Edge Function.
-- Build e testes unitários do frontend.
+- Testes unitários Deno do helper de convites e validações; verificação de tipos da Edge Function; testes unitários e build do frontend.
 - Testes de integração PostgreSQL em banco descartável, incluindo criação, renovação, substituição, resgate, séries A/B/C, upsert da mesma equipe, bloqueio de transferência, revogação, rate limit e privilégios.
-- CI aprovado no commit `1e845f22549bca14f99d6eb83f2905413c416f88`, execução [#48346476185](https://github.com/fkmello/liga-2.0-launchpad/actions/runs/48346476185): testes unitários, build, testes Deno, verificação de tipos e integração PostgreSQL em banco descartável.
-- Um smoke test separado do Supabase Auth foi retirado do CI porque o container isolado exigia a inicialização completa do schema interno `auth`; a tentativa não validou o fluxo de cadastro e não deve ser interpretada como falha da implementação.
-- O teste ponta a ponta com Auth real continua pendente; não foi criado usuário de teste nem alterada configuração remota por ferramentas.
-- A migration preparada foi conferida byte a byte contra o conteúdo SQL do rascunho, removendo somente o `BEGIN`/`COMMIT` externo e os comentários de pendências, e o CI do commit `79ce85dcd43236dfe28b2e1e9307adb9c4f05bb3` passou na execução [#48582883928](https://github.com/fkmello/liga-2.0-launchpad/actions/runs/48582883928).
+- Teste isolado de Supabase Auth local: `signUp` retornou sessão autenticada, `getUser` confirmou a identidade e `signInWithPassword` funcionou.
+- Teste ponta a ponta com Supabase local e runtime real da Edge Function `manager-registration`: criação administrativa, validação pública, cadastro de usuário novo, resgate autenticado, sincronização do perfil, consumo do convite e vínculo das três equipes A/B/C. Log final: **PASS**.
+- CI completo aprovado no commit `6e8e8be9f1dff4e71bfbe7e1c42fe82db9b1ef41`:
+  - [Execução #48595823315](https://github.com/fkmello/liga-2.0-launchpad/actions/runs/48595823315)
+  - [Execução #48595803413](https://github.com/fkmello/liga-2.0-launchpad/actions/runs/48595803413)
+  - Ambas concluíram com sucesso nos jobs `test`, `postgres-integration` e `supabase-auth-e2e`.
+- A migration preparada foi conferida byte a byte contra o conteúdo SQL do rascunho, removendo somente o `BEGIN`/`COMMIT` externo e os comentários de pendências. O CI do commit `79ce85dcd43236dfe28b2e1e9307adb9c4f05bb3` passou na [execução #48582883928](https://github.com/fkmello/liga-2.0-launchpad/actions/runs/48582883928).
 
-Esses testes não substituem o teste ponta a ponta com a configuração real de Supabase Auth.
-
+Os testes Auth e ponta a ponta usam exclusivamente Supabase local descartável. Eles validam o comportamento do código e das migrations no ambiente isolado, mas não substituem a revisão final do schema/configuração remota antes de implantação.
+ 
 ## Pendências antes de produção
 
-1. Fazer teste ponta a ponta com Auth real em ambiente isolado, sem criar recursos pagos.
-2. Revalidar o schema remoto, privilégios e RLS imediatamente antes da implantação. A migration já está preparada em `supabase/migrations/20261210153745_jacarandas_2027_manager_registration.sql`; sua geração não aplicou alterações ao banco. A compatibilidade do índice de upsert, colunas e políticas atuais foi conferida em leitura em 10/12/2026.
-3. Aplicar migration e publicar a Edge Function somente após autorização expressa.
-4. Integrar a PR somente após autorização expressa.
+1. Revalidar o schema remoto, privilégios, RLS e configuração Auth imediatamente antes da implantação. A migration já está preparada em `supabase/migrations/20261210153745_jacarandas_2027_manager_registration.sql`; sua geração não aplicou alterações ao banco. A compatibilidade do índice de upsert, colunas e políticas atuais foi conferida em leitura em 10/12/2026.
+2. Aplicar migration e publicar a Edge Function somente após autorização expressa.
+3. Integrar a PR somente após autorização expressa.
