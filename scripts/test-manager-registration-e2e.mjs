@@ -246,4 +246,68 @@ assert(new Set(existingLinkedTeams.map((team) => team.serie)).size === 3, "Exist
 
 console.log("PASS: existing-account prebinding, wrong-account 403 rejection without side effects, and successful redemption by the intended account.");
 
+// Exercise invite renewal and revocation through the real administrative Edge Function.
+const lifecycleTeams = [`ci-lifecycle-${suffix}`];
+const lifecycleCreated = await functionRequest("create", {
+  token: adminLogin.session.access_token,
+  body: {
+    display_name: "Técnico Ciclo Convite E2E",
+    season: 2027,
+    auth_user_id: null,
+    teams: lifecycleTeams.map((cartola_team_id) => ({
+      team_name: "Equipe Ciclo E2E",
+      cartola_team_id,
+      serie: "A",
+    })),
+  },
+});
+assert(lifecycleCreated.code && lifecycleCreated.manager_season_id, "Lifecycle test registration was not created.");
+
+const { data: beforeRenewalInvites, error: beforeRenewalError } = await service
+  .from("league_manager_invites")
+  .select("id, code_hash, superseded_at, revoked_at, used_at")
+  .eq("manager_season_id", lifecycleCreated.manager_season_id);
+if (beforeRenewalError) throw beforeRenewalError;
+assert(beforeRenewalInvites?.length === 1, "New registration should have exactly one invitation before renewal.");
+const originalInviteId = beforeRenewalInvites[0].id;
+
+const renewed = await functionRequest("renew", {
+  token: adminLogin.session.access_token,
+  body: { manager_season_id: lifecycleCreated.manager_season_id },
+});
+assert(renewed.code, "Renew action did not return a new one-time code.");
+const [{ data: oldValidation }, { data: newValidation }, { data: afterRenewalInvites, error: afterRenewalError }] = await Promise.all([
+  anon.functions.invoke("manager-registration?action=validate", { body: { code: lifecycleCreated.code } }),
+  anon.functions.invoke("manager-registration?action=validate", { body: { code: renewed.code } }),
+  service.from("league_manager_invites")
+    .select("id, superseded_at, revoked_at, used_at")
+    .eq("manager_season_id", lifecycleCreated.manager_season_id),
+]);
+if (afterRenewalError) throw afterRenewalError;
+assert(oldValidation?.valid === false, "Original invitation remained valid after renewal.");
+assert(newValidation?.valid === true, "Renewed invitation did not validate.");
+assert(afterRenewalInvites?.length === 2, "Renewal did not preserve both invitation records.");
+const supersededInvite = afterRenewalInvites.find((invite) => invite.id === originalInviteId);
+const currentInvite = afterRenewalInvites.find((invite) => invite.id !== originalInviteId);
+assert(supersededInvite?.superseded_at, "Original invitation was not marked superseded.");
+assert(currentInvite && !currentInvite.superseded_at && !currentInvite.revoked_at && !currentInvite.used_at, "Renewed invitation is not in the expected pending state.");
+
+await functionRequest("revoke", {
+  token: adminLogin.session.access_token,
+  body: { invite_id: currentInvite.id },
+});
+const [{ data: revokedValidation }, { data: afterRevocation, error: afterRevocationError }] = await Promise.all([
+  anon.functions.invoke("manager-registration?action=validate", { body: { code: renewed.code } }),
+  service.from("league_manager_invites")
+    .select("revoked_at, used_at, superseded_at")
+    .eq("id", currentInvite.id)
+    .single(),
+]);
+if (afterRevocationError) throw afterRevocationError;
+assert(revokedValidation?.valid === false, "Revoked invitation still validates as usable.");
+assert(afterRevocation?.revoked_at && !afterRevocation?.used_at, "Revocation did not preserve the expected invite state.");
+
+console.log("PASS: Edge Function renewal invalidates the previous code, preserves invite history, and revocation blocks the renewed code.");
+
+
 console.log("PASS: local Auth signup, manager-registration admin create, public validate, authenticated redeem, profile sync, invite consumption and all three team links.");
