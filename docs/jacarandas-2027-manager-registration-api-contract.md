@@ -62,6 +62,16 @@ Com a confirmação desligada, o fluxo espera que `signUp` retorne uma sessão e
 
 A configuração foi conferida pelo administrador. Em 10/12/2026, o CI executou teste isolado do Auth local: `signUp` retornou sessão, `getUser` confirmou a conta e `signInWithPassword` funcionou. O teste integrado também confirmou que o trigger cria o perfil necessário antes do resgate. Isso valida o ambiente local descartável; não altera nem comprova por si só a configuração remota de produção. A ausência de sessão após `signUp` deve ser tratada como falha de configuração ou de fluxo, e não como cadastro concluído.
 
+### Cobertura ponta a ponta de ciclo de vida dos convites
+
+O teste `scripts/test-manager-registration-e2e.mjs`, executado com Supabase local descartável e runtime real da Edge Function, cobre também:
+
+- Técnico associado previamente a uma conta: uma conta diferente recebe HTTP 403; o convite permanece disponível e nenhuma equipe é vinculada à conta errada. A conta correta consegue resgatar normalmente.
+- Renovação: novo código é válido, código anterior deixa de ser válido e ambos os registros permanecem no histórico, com o anterior marcado como substituído.
+- Revogação: código revogado deixa de ser válido e o registro fica marcado como revogado, sem ser marcado como utilizado.
+
+CI aprovado no commit `1b473413366cef546d1477bbecd51bae1bed887f`, execução [#48687977189](https://github.com/fkmello/liga-2.0-launchpad/actions/runs/48687977189), com sucesso nos três jobs: `test`, `postgres-integration` e `supabase-auth-e2e`. A cobertura usa ambiente local descartável; não representa teste contra Auth ou dados de produção.
+
 ## Testes executados na branch
 
 - Testes unitários Deno do helper de convites e validações; verificação de tipos da Edge Function; testes unitários e build do frontend.
