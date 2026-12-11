@@ -72,12 +72,27 @@ O teste `scripts/test-manager-registration-e2e.mjs`, executado com Supabase loca
 
 CI aprovado no commit `1b473413366cef546d1477bbecd51bae1bed887f`, execução [#48687977189](https://github.com/fkmello/liga-2.0-launchpad/actions/runs/48687977189), com sucesso nos três jobs: `test`, `postgres-integration` e `supabase-auth-e2e`. A cobertura usa ambiente local descartável; não representa teste contra Auth ou dados de produção.
 
+### Cobertura ponta a ponta de resgates concorrentes
+
+O mesmo script `scripts/test-manager-registration-e2e.mjs` também executa duas chamadas de resgate simultâneas, autenticadas por contas locais distintas, para o mesmo convite. O cenário exige exatamente um resgate bem-sucedido e um rejeitado e verifica que:
+
+- O técnico e a inscrição ficam associados à conta vencedora.
+- O convite é consumido pela conta vencedora.
+- As equipes são vinculadas somente à conta vencedora.
+- A conta perdedora não recebe nenhuma equipe.
+
+**Aprovado** no commit `f10c8ba660b5e7343a4b9797e69a1e2bfca2564b`, CI [#48690579565](https://github.com/fkmello/liga-2.0-launchpad/actions/runs/48690579565), com sucesso nos três jobs: `supabase-auth-e2e`, `test` e `postgres-integration`. O teste usa Supabase local descartável e não altera dados de produção.
+
 ## Testes executados na branch
 
 - Testes unitários Deno do helper de convites e validações; verificação de tipos da Edge Function; testes unitários e build do frontend.
 - Testes de integração PostgreSQL em banco descartável, incluindo criação, renovação, substituição, resgate, séries A/B/C, upsert da mesma equipe, bloqueio de transferência, revogação, rate limit e privilégios.
 - Teste isolado de Supabase Auth local: `signUp` retornou sessão autenticada, `getUser` confirmou a identidade e `signInWithPassword` funcionou.
 - Teste ponta a ponta com Supabase local e runtime real da Edge Function `manager-registration`: criação administrativa, validação pública, cadastro de usuário novo, resgate autenticado, sincronização do perfil, consumo do convite e vínculo das três equipes A/B/C. Log final: **PASS**.
+- Teste E2E de conta existente, bloqueio de resgate por conta errada (HTTP 403), renovação, revogação e preservação do histórico dos convites.
+- Teste E2E de concorrência: duas contas disputando o mesmo convite; exatamente uma vence e somente ela recebe as equipes.
+- CI completo aprovado no commit `f10c8ba660b5e7343a4b9797e69a1e2bfca2564b`: [Execução #48690579565](https://github.com/fkmello/liga-2.0-launchpad/actions/runs/48690579565), com sucesso nos três jobs `supabase-auth-e2e`, `test` e `postgres-integration`.
+- CI completo aprovado no commit `1b473413366cef546d1477bbecd51bae1bed887f`: [Execução #48687977189](https://github.com/fkmello/liga-2.0-launchpad/actions/runs/48687977189), com sucesso nos três jobs.
 - CI completo aprovado no commit `6e8e8be9f1dff4e71bfbe7e1c42fe82db9b1ef41`:
   - [Execução #48595823315](https://github.com/fkmello/liga-2.0-launchpad/actions/runs/48595823315)
   - [Execução #48595803413](https://github.com/fkmello/liga-2.0-launchpad/actions/runs/48595803413)
@@ -85,7 +100,7 @@ CI aprovado no commit `1b473413366cef546d1477bbecd51bae1bed887f`, execução [#4
 - A migration preparada foi conferida byte a byte contra o conteúdo SQL do rascunho, removendo somente o `BEGIN`/`COMMIT` externo e os comentários de pendências. O CI do commit `79ce85dcd43236dfe28b2e1e9307adb9c4f05bb3` passou na [execução #48582883928](https://github.com/fkmello/liga-2.0-launchpad/actions/runs/48582883928).
 
 Os testes Auth e ponta a ponta usam exclusivamente Supabase local descartável. Eles validam o comportamento do código e das migrations no ambiente isolado, mas não substituem a revisão final do schema/configuração remota antes de implantação.
- 
+
 ## Pendências antes de produção
 
 1. Revalidar o schema remoto, privilégios, RLS e configuração Auth imediatamente antes da implantação. A migration já está preparada em `supabase/migrations/20261210153745_jacarandas_2027_manager_registration.sql`; sua geração não aplicou alterações ao banco. A compatibilidade do índice de upsert, colunas e políticas atuais foi conferida em leitura em 10/12/2026.
