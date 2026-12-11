@@ -191,7 +191,7 @@ Em 09/12/2026, o administrador confirmou manualmente no Dashboard do Supabase:
 
 Com a confirmação desligada, o Supabase considera confirmado o endereço informado sem provar que o participante controla a caixa postal. A comparação dos dois campos reduz erros de digitação, mas não substitui verificação de posse.
 
-A validação ponta a ponta com Supabase Auth e a Edge Function foi concluída em ambiente local descartável em 10/12/2026. A lista administrativa de contas usa paginação.
+A validação ponta a ponta com Supabase Auth e a Edge Function foi concluída em ambiente local descartável em 10/12/2026. Em 11/12/2026, a migration foi aplicada ao Supabase de produção e a Edge Function `manager-registration` foi publicada e verificada como ativa. A lista administrativa de contas usa paginação.
 
 ## Plano de implementação
 
@@ -200,7 +200,7 @@ A validação ponta a ponta com Supabase Auth e a Edge Function foi concluída e
 3. **Backend do participante:** validação mínima do código, autenticação e resgate transacional.
 4. **Painel administrativo:** telas de listagem, cadastro, detalhes e histórico de convites.
 5. **Entrada do participante:** tela de código e ramificações de login/cadastro.
-6. **Testes:** foram executados testes unitários, de tipos, build do frontend, integração PostgreSQL e ponta a ponta local com Auth/Edge Function. A cobertura E2E aprovada inclui cadastro novo, conta existente previamente vinculada, bloqueio de resgate por conta errada, renovação (código anterior invalidado e histórico preservado) e revogação (código revogado inválido e não marcado como utilizado). O fluxo completo de interface/browser ainda não foi automatizado; o teste remoto com Auth de produção permanece pendente antes da implantação.
+6. **Testes:** foram executados testes unitários, de tipos, build do frontend, integração PostgreSQL e ponta a ponta local com Auth/Edge Function. A cobertura E2E aprovada inclui cadastro novo, conta existente previamente vinculada, bloqueio de resgate por conta errada, renovação (código anterior invalidado e histórico preservado) e revogação (código revogado inválido e não marcado como utilizado). O fluxo completo de interface/browser ainda não foi automatizado; a validação funcional final com uma conta real de produção permanece como etapa de aceite após a integração do código.
 7. **Histórico legado:** associação de 2018–2026 com confirmação explícita, sem inferências ambíguas.
 
 ## Critérios de aceite da primeira etapa
