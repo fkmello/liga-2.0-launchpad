@@ -310,4 +310,73 @@ assert(afterRevocation?.revoked_at && !afterRevocation?.used_at, "Revocation did
 console.log("PASS: Edge Function renewal invalidates the previous code, preserves invite history, and revocation blocks the renewed code.");
 
 
+
+// Concurrent redemption: two authenticated accounts race for the same unbound invite.
+// Exactly one transaction may claim the manager and link the teams.
+const concurrentTeams = ["ci-concurrent-A-" + suffix, "ci-concurrent-B-" + suffix];
+const concurrentCreated = await functionRequest("create", {
+  token: adminLogin.session.access_token,
+  body: {
+    display_name: "Técnico Resgate Simultâneo E2E",
+    season: 2027,
+    auth_user_id: null,
+    teams: concurrentTeams.map((cartola_team_id, index) => ({
+      team_name: "Equipe Concorrente E2E " + (index + 1),
+      cartola_team_id,
+      serie: index === 0 ? "A" : "B",
+    })),
+  },
+});
+assert(concurrentCreated.code, "Concurrent-redemption registration did not return an invite code.");
+
+const concurrentEmails = ["manager-race-one-" + suffix + "@example.test", "manager-race-two-" + suffix + "@example.test"];
+const concurrentUsers = await Promise.all(concurrentEmails.map(async (email) => {
+  const { data, error } = await anon.auth.signUp({ email, password });
+  if (error || !data.user?.id || !data.session?.access_token) {
+    throw new Error("Could not create concurrent redemption account: " + (error?.message ?? "missing user/session"));
+  }
+  return { id: data.user.id, token: data.session.access_token };
+}));
+
+const concurrentResponses = await Promise.all(concurrentUsers.map(async (user) => {
+  const response = await fetch(apiUrl + "/functions/v1/manager-registration?action=redeem", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      apikey: anonKey,
+      Authorization: "Bearer " + user.token,
+    },
+    body: JSON.stringify({ code: concurrentCreated.code }),
+  });
+  return { userId: user.id, status: response.status, payload: await response.json() };
+}));
+const winners = concurrentResponses.filter((result) => result.status === 200 && result.payload?.success === true);
+const losers = concurrentResponses.filter((result) => result.status !== 200);
+assert(winners.length === 1, "Exactly one concurrent redemption must succeed; got " + winners.length + ": " + JSON.stringify(concurrentResponses));
+assert(losers.length === 1, "Exactly one concurrent redemption must be rejected: " + JSON.stringify(concurrentResponses));
+const winnerId = winners[0].userId;
+const loserId = losers[0].userId;
+
+const [{ data: concurrentManager, error: concurrentManagerError },
+  { data: concurrentSeason, error: concurrentSeasonError },
+  { data: concurrentInvite, error: concurrentInviteError },
+  { data: winnerTeams, error: winnerTeamsError },
+  { data: loserTeams, error: loserTeamsError }] = await Promise.all([
+  service.from("league_managers").select("auth_user_id").eq("id", concurrentCreated.manager_id).single(),
+  service.from("league_manager_seasons").select("status").eq("id", concurrentCreated.manager_season_id).single(),
+  service.from("league_manager_invites").select("used_at, used_by").eq("id", concurrentCreated.invite_id).single(),
+  service.from("user_teams").select("id_cartola, serie, league").eq("user_id", winnerId).in("id_cartola", concurrentTeams),
+  service.from("user_teams").select("id_cartola").eq("user_id", loserId).in("id_cartola", concurrentTeams),
+]);
+for (const error of [concurrentManagerError, concurrentSeasonError, concurrentInviteError, winnerTeamsError, loserTeamsError]) {
+  if (error) throw error;
+}
+assert(concurrentManager?.auth_user_id === winnerId, "Concurrent redemption did not permanently link the winning account.");
+assert(concurrentSeason?.status === "registered", "Concurrent redemption did not register the season exactly once.");
+assert(concurrentInvite?.used_at && concurrentInvite?.used_by === winnerId, "Concurrent redemption invite was not consumed by the winning account.");
+assert(winnerTeams?.length === concurrentTeams.length, "Winning account did not receive every team.");
+assert(winnerTeams.every((team) => team.league === "brasileirao"), "Concurrent redemption linked a team to the wrong league.");
+assert(loserTeams?.length === 0, "Losing account received teams from the same concurrent invitation.");
+console.log("PASS: concurrent redemption race allows exactly one account to claim the invite and prevents side effects for the losing account.");
+
 console.log("PASS: local Auth signup, manager-registration admin create, public validate, authenticated redeem, profile sync, invite consumption and all three team links.");
