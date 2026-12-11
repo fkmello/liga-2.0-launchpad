@@ -200,7 +200,7 @@ A validação ponta a ponta com Supabase Auth e a Edge Function foi concluída e
 3. **Backend do participante:** validação mínima do código, autenticação e resgate transacional.
 4. **Painel administrativo:** telas de listagem, cadastro, detalhes e histórico de convites.
 5. **Entrada do participante:** tela de código e ramificações de login/cadastro.
-6. **Testes:** foram executados testes unitários, de tipos, integração PostgreSQL e ponta a ponta local com Auth/Edge Function para criação, validação, cadastro novo, resgate, perfil e múltiplas equipes. Permanecem como cenários adicionais úteis: renovação/revogação via Edge Function, conta existente vinculada, tentativa de resgate com conta errada e fluxo completo de interface.
+6. **Testes:** foram executados testes unitários, de tipos, build do frontend, integração PostgreSQL e ponta a ponta local com Auth/Edge Function. A cobertura E2E aprovada inclui cadastro novo, conta existente previamente vinculada, bloqueio de resgate por conta errada, renovação (código anterior invalidado e histórico preservado) e revogação (código revogado inválido e não marcado como utilizado). O fluxo completo de interface/browser ainda não foi automatizado; o teste remoto com Auth de produção permanece pendente antes da implantação.
 7. **Histórico legado:** associação de 2018–2026 com confirmação explícita, sem inferências ambíguas.
 
 ## Critérios de aceite da primeira etapa
