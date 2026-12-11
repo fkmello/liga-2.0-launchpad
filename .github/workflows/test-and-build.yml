@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [feat/copa-brasil-shadow-sync, feature/season-history-2027-foundation]
+    branches: [feat/copa-brasil-shadow-sync, feature/season-history-2027-foundation, feature/jacarandas-2027-manager-registration-design]
 
 permissions:
   contents: read
@@ -29,6 +29,10 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
+      - name: Test manager registration helpers
+        run: deno test supabase/functions/_shared/managerRegistration.test.ts
+      - name: Type-check manager registration Edge Function
+        run: deno check supabase/functions/manager-registration/index.ts
       - name: Test Brasileirão scoped synchronization
         run: deno test supabase/functions/_shared/providers/cartola-brasileirao/adapter.test.ts
       - name: Type-check classic league Edge Function
@@ -66,3 +70,38 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d season_history_test -v ON_ERROR_STOP=1 -f supabase/tests/season_announcement_integration.sql
+      - name: Test manager registration schema and transactional RPCs
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d season_history_test -v ON_ERROR_STOP=1 -f supabase/tests/manager_registration_integration.sql
+
+  supabase-auth-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Supabase JavaScript client
+        run: npm install --no-save --no-package-lock --no-audit --no-fund @supabase/supabase-js
+      - name: Start isolated local Supabase stack with Edge Functions runtime
+        run: npx --yes supabase@latest start --exclude studio,mailpit,storage-api,imgproxy,realtime,postgres-meta,logflare,vector,supavisor
+      - name: Export isolated local Supabase credentials
+        shell: bash
+        run: |
+          eval "$(npx --yes supabase@latest status -o env)"
+          {
+            printf 'API_URL=%s\n' "$API_URL"
+            printf 'ANON_KEY=%s\n' "$ANON_KEY"
+            printf 'SERVICE_ROLE_KEY=%s\n' "$SERVICE_ROLE_KEY"
+          } >> "$GITHUB_ENV"
+      - name: Verify signup returns a usable session with email confirmation disabled
+        run: node scripts/test-supabase-auth-signup.mjs
+      - name: Verify complete manager registration through the local Edge Function
+        run: node scripts/test-manager-registration-e2e.mjs
+      - name: Stop isolated local Supabase stack
+        if: always()
+        run: npx --yes supabase@latest stop --no-backup

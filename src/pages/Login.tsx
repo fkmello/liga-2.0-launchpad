@@ -183,6 +183,12 @@ const Login = () => {
                 Cadastre-se
               </Link>
             </p>
+            <p className="text-sm text-muted-foreground">
+              Recebeu um convite para 2027?{' '}
+              <Link to="/join-2027" className="text-primary hover:underline">
+                Validar código e vincular equipes
+              </Link>
+            </p>
           </div>
         </CardContent>
       </Card>

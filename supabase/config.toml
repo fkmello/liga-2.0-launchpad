@@ -26,3 +26,6 @@ verify_jwt = false
 
 [functions.sync-classic-league]
 verify_jwt = false
+
+[functions.manager-registration]
+verify_jwt = false
