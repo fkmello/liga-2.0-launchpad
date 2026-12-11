@@ -9,7 +9,7 @@
 - A service role é usada somente no servidor; nunca é enviada ao navegador.
 - As tabelas novas não são acessadas diretamente pelo frontend.
 - Ações administrativas validam a sessão e o papel `admin` no servidor.
-- O arquivo `supabase/migrations/20261210153745_jacarandas_2027_manager_registration.sql` foi gerado pelo Supabase CLI oficial e contém o SQL revisado. O arquivo está apenas preparado na branch: não foi aplicado a nenhum banco. O arquivo `docs/sql/jacarandas-2027-manager-registration-schema-draft.sql` permanece como referência de revisão.
+- A migration `supabase/migrations/20261211164316_jacarandas_2027_manager_registration.sql` foi aplicada ao Supabase de produção em 11/12/2026 e sua versão foi alinhada ao histórico remoto. O arquivo `docs/sql/jacarandas-2027-manager-registration-schema-draft.sql` permanece como referência de revisão.
 - Em 10/12/2026 foi feita conferência remota somente de leitura: `user_teams` contém `user_id`, `id_cartola`, `team_name`, `serie` e `league`; seu índice único `(user_id, id_cartola, league)` corresponde exatamente ao alvo do `ON CONFLICT` do resgate. As colunas obrigatórias `profiles.team_name` e `profiles.cartoleiro_name` também são atualizadas pela RPC.
 
 ## Edge Function `manager-registration`
@@ -103,6 +103,7 @@ Os testes Auth e ponta a ponta usam exclusivamente Supabase local descartável. 
 
 ## Pendências antes de produção
 
-1. Revalidar o schema remoto, privilégios, RLS e configuração Auth imediatamente antes da implantação. A migration já está preparada em `supabase/migrations/20261210153745_jacarandas_2027_manager_registration.sql`; sua geração não aplicou alterações ao banco. A compatibilidade do índice de upsert, colunas e políticas atuais foi conferida em leitura em 10/12/2026.
-2. Aplicar migration e publicar a Edge Function somente após autorização expressa.
-3. Integrar a PR somente após autorização expressa.
+1. Migration aplicada e verificada no Supabase de produção; as seis tabelas novas estão com RLS habilitado e vazias.
+2. Edge Function `manager-registration` publicada e ativa (versão 1, `verify_jwt=false`; a própria função exige sessão para ações privadas e valida o papel admin).
+3. Concluir o CI após o alinhamento do timestamp da migration, atualizar o estado/documentação da PR e integrar a PR `#47`.
+4. Após a integração, confirmar o deployment de produção do Vercel e executar uma verificação funcional real com um cadastro controlado, sem criar dados fictícios sem autorização.
