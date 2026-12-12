@@ -1,0 +1,2115 @@
+{
+  "format_version": 1,
+  "source": "User-provided historical podiums in conversation on 2026-12-04",
+  "scope": "2018-2025 only; excludes 2026 because 2026 archives are already stored in production",
+  "import_status": "draft_not_imported",
+  "identity_policy": "Raw technician and team names are preserved. No technician identity is inferred from name similarity. Cartola team IDs identify teams. Technician IDs must be assigned only after explicit identity review.",
+  "corrections": [
+    "2020 Sul-Americana third place team name is S.C. CHOPP PIZZA (Cartola ID 1090533), not SAF CHOPP PIZZA.",
+    "Champion-only competitions: Supercopa do Brasil, Recopa Sul-Americana, Supercopa da UEFA; Mundial de Clubes uses one or three places as supplied for each year."
+  ],
+  "season_competitions": [
+    {
+      "season": 2018,
+      "tournament_slug": "brasileirao-serie-a",
+      "tournament_name": "Brasileirão Série A",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Idivan Nicchio",
+          "team_name": "CR Nicchio",
+          "cartola_team_id": "3712463",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Rodrigo Lorencini",
+          "team_name": "Urubu Dez F.C",
+          "cartola_team_id": "7274",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Henrique Lunz",
+          "team_name": "Tatu Frito",
+          "cartola_team_id": "1807770",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2019,
+      "tournament_slug": "copa-do-brasil",
+      "tournament_name": "Copa do Brasil",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Aldemir",
+          "team_name": "Campeão de Resplendor",
+          "cartola_team_id": "1031750",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Idivan Nicchio",
+          "team_name": "CR Nicchio",
+          "cartola_team_id": "3712463",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Rodrigo Casali",
+          "team_name": "Fla Casali",
+          "cartola_team_id": "964776",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2019,
+      "tournament_slug": "champions-league",
+      "tournament_name": "Champions League",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Wesio Rodrigues",
+          "team_name": "Milanos",
+          "cartola_team_id": "722412",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Rodrigo Casali",
+          "team_name": "Fla Casali",
+          "cartola_team_id": "964776",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Thiago Bento",
+          "team_name": "Bento FC 2019",
+          "cartola_team_id": "25290974",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2019,
+      "tournament_slug": "libertadores",
+      "tournament_name": "Libertadores",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Victor Nagime",
+          "team_name": "Malafamorobol HD",
+          "cartola_team_id": null,
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Rodrigo Casali",
+          "team_name": "Fla Casali",
+          "cartola_team_id": "964776",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Aldemir",
+          "team_name": "Campeão de Resplendor",
+          "cartola_team_id": "1031750",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2019,
+      "tournament_slug": "sulamericana",
+      "tournament_name": "Sul-Americana",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Aldemir",
+          "team_name": "Campeão de Resplendor",
+          "cartola_team_id": "1031750",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Leo Cominote",
+          "team_name": "Jokers United",
+          "cartola_team_id": "2432542",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Francisco Camello",
+          "team_name": "Kamellouco FC",
+          "cartola_team_id": "5085032",
+          "technician_identity_key": "francisco_camello"
+        }
+      ]
+    },
+    {
+      "season": 2019,
+      "tournament_slug": "europa-league",
+      "tournament_name": "Europa League",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Magno",
+          "team_name": "CRF Sogima F.C",
+          "cartola_team_id": "1218947",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Cássio",
+          "team_name": "Flamarilandia FC",
+          "cartola_team_id": "85287",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Júlio Lovel",
+          "team_name": "Lovel United",
+          "cartola_team_id": null,
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2019,
+      "tournament_slug": "brasileirao-serie-a",
+      "tournament_name": "Brasileirão Série A",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Henrique Lunz",
+          "team_name": "Tatu Frito",
+          "cartola_team_id": "1807770",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Francisco Camello",
+          "team_name": "SC JACARANDAS",
+          "cartola_team_id": "13212913",
+          "technician_identity_key": "francisco_camello"
+        },
+        {
+          "position": 3,
+          "technician_name": "Wesio Rodrigues",
+          "team_name": "Milanos",
+          "cartola_team_id": "722412",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2019,
+      "tournament_slug": "mundial-de-clubes",
+      "tournament_name": "Mundial de Clubes",
+      "edition_number": 1,
+      "podium_places": 1,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Leo Cominote",
+          "team_name": "Jokers United",
+          "cartola_team_id": "2432542",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2020,
+      "tournament_slug": "copa-do-brasil",
+      "tournament_name": "Copa do Brasil",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Laorindo Lunz",
+          "team_name": "Kid Lao FC",
+          "cartola_team_id": "9013579",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Rodrigo Casali",
+          "team_name": "Fla Casali",
+          "cartola_team_id": "964776",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Francisco Camello",
+          "team_name": "SC JACARANDAS",
+          "cartola_team_id": "13212913",
+          "technician_identity_key": "francisco_camello"
+        }
+      ]
+    },
+    {
+      "season": 2020,
+      "tournament_slug": "champions-league",
+      "tournament_name": "Champions League",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Sérgio Fé",
+          "team_name": "ElloahManuella Fc",
+          "cartola_team_id": "4176832",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Lucival",
+          "team_name": "Luciluci FC",
+          "cartola_team_id": "3468578",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Emerson L.",
+          "team_name": "Black City 007",
+          "cartola_team_id": "18102069",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2020,
+      "tournament_slug": "libertadores",
+      "tournament_name": "Libertadores",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Leo Cominote",
+          "team_name": "Jokers United",
+          "cartola_team_id": "2432542",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Markos",
+          "team_name": "Marfirma EC",
+          "cartola_team_id": "12052527",
+          "technician_identity_key": "markos"
+        },
+        {
+          "position": 3,
+          "technician_name": "Niltin Alexandre",
+          "team_name": "NiltiN FC",
+          "cartola_team_id": "792593",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2020,
+      "tournament_slug": "sulamericana",
+      "tournament_name": "Sul-Americana",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Ricardo Pinheiro",
+          "team_name": "Virados no Jiraya F.B",
+          "cartola_team_id": "3753461",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Leo Cominote",
+          "team_name": "Jokers United",
+          "cartola_team_id": "2432542",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Marcão Pereira",
+          "team_name": "S.C. CHOPP PIZZA",
+          "cartola_team_id": "1090533",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2020,
+      "tournament_slug": "supercopa-do-brasil",
+      "tournament_name": "Supercopa do Brasil",
+      "edition_number": 1,
+      "podium_places": 1,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Diego Barros",
+          "team_name": "AC Sampas",
+          "cartola_team_id": "7937870",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2020,
+      "tournament_slug": "recopa-sulamericana",
+      "tournament_name": "Recopa Sul-Americana",
+      "edition_number": 1,
+      "podium_places": 1,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Ricardo Pinheiro",
+          "team_name": "Virados no Jiraya F.B",
+          "cartola_team_id": "3753461",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2020,
+      "tournament_slug": "brasileirao-serie-a",
+      "tournament_name": "Brasileirão Série A",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Diego Barros",
+          "team_name": "AC Sampas",
+          "cartola_team_id": "7937870",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Leo Cominote",
+          "team_name": "Jokers United",
+          "cartola_team_id": "2432542",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Daniel Oliveira",
+          "team_name": "ZéCoxinha F.C",
+          "cartola_team_id": "7875716",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2020,
+      "tournament_slug": "brasileirao-serie-a",
+      "tournament_name": "Brasileirão Série A",
+      "edition_number": 2,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Daniel Oliveira",
+          "team_name": "ZéCoxinha F.C",
+          "cartola_team_id": "7875716",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Leo Cominote",
+          "team_name": "Jokers United",
+          "cartola_team_id": "2432542",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Markos",
+          "team_name": "Marfirma EC",
+          "cartola_team_id": "12052527",
+          "technician_identity_key": "markos"
+        }
+      ]
+    },
+    {
+      "season": 2020,
+      "tournament_slug": "brasileirao-serie-b",
+      "tournament_name": "Brasileirão Série B",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Thiago Bento",
+          "team_name": "bewnto2020",
+          "cartola_team_id": "25290974",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Markos",
+          "team_name": "Marfirma EC",
+          "cartola_team_id": "12052527",
+          "technician_identity_key": "markos"
+        },
+        {
+          "position": 3,
+          "technician_name": "Aldemir",
+          "team_name": "Campeão de Resplendor",
+          "cartola_team_id": "1031750",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2020,
+      "tournament_slug": "brasileirao-serie-b",
+      "tournament_name": "Brasileirão Série B",
+      "edition_number": 2,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Lucival",
+          "team_name": "Luciluci FC",
+          "cartola_team_id": "3468578",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Cássio",
+          "team_name": "Flamarilandia FC",
+          "cartola_team_id": "85287",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Valdelucio",
+          "team_name": "Valderreira FC",
+          "cartola_team_id": "1571516",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2020,
+      "tournament_slug": "mundial-de-clubes",
+      "tournament_name": "Mundial de Clubes",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Laorindo Lunz",
+          "team_name": "Kid Lao FC",
+          "cartola_team_id": "9013579",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Thiago Bento",
+          "team_name": "bewnto2020",
+          "cartola_team_id": "25290974",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Diego Barros",
+          "team_name": "AC Sampas",
+          "cartola_team_id": "7937870",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2021,
+      "tournament_slug": "copa-do-brasil",
+      "tournament_name": "Copa do Brasil",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Daniel Oliveira",
+          "team_name": "ZéCoxinha F.C",
+          "cartola_team_id": "7875716",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Nelio Fonseca Jr",
+          "team_name": "JUNIORFONSECAFC",
+          "cartola_team_id": "798616",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Valdelucio",
+          "team_name": "Valderreira FC",
+          "cartola_team_id": "1571516",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2021,
+      "tournament_slug": "libertadores",
+      "tournament_name": "Libertadores",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Daniel Oliveira",
+          "team_name": "ZéCoxinha F.C",
+          "cartola_team_id": "7875716",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Mauricio Merlo Oss",
+          "team_name": "BigodeMFC",
+          "cartola_team_id": "28492063",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Francisco Camello",
+          "team_name": "SC JACARANDAS",
+          "cartola_team_id": "13212913",
+          "technician_identity_key": "francisco_camello"
+        }
+      ]
+    },
+    {
+      "season": 2021,
+      "tournament_slug": "sulamericana",
+      "tournament_name": "Sul-Americana",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Diego Barros",
+          "team_name": "AC Sampas",
+          "cartola_team_id": "7937870",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Markos",
+          "team_name": "Marfirma EC",
+          "cartola_team_id": "12052527",
+          "technician_identity_key": "markos"
+        },
+        {
+          "position": 3,
+          "technician_name": "Eliel Nunes",
+          "team_name": "IMPERADOR NUNES",
+          "cartola_team_id": "26057145",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2021,
+      "tournament_slug": "supercopa-do-brasil",
+      "tournament_name": "Supercopa do Brasil",
+      "edition_number": 1,
+      "podium_places": 1,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Daniel Oliveira",
+          "team_name": "ZéCoxinha F.C",
+          "cartola_team_id": "7875716",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2021,
+      "tournament_slug": "recopa-sulamericana",
+      "tournament_name": "Recopa Sul-Americana",
+      "edition_number": 1,
+      "podium_places": 1,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Diego Barros",
+          "team_name": "AC Sampas",
+          "cartola_team_id": "7937870",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2021,
+      "tournament_slug": "brasileirao-serie-a",
+      "tournament_name": "Brasileirão Série A",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Laorindo Lunz",
+          "team_name": "Kid Lao FC",
+          "cartola_team_id": "9013579",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Francisco Camello",
+          "team_name": "SC JACARANDAS",
+          "cartola_team_id": "13212913",
+          "technician_identity_key": "francisco_camello"
+        },
+        {
+          "position": 3,
+          "technician_name": "Ezer",
+          "team_name": "EzerFC",
+          "cartola_team_id": "18295318",
+          "technician_identity_key": "ezer"
+        }
+      ]
+    },
+    {
+      "season": 2021,
+      "tournament_slug": "brasileirao-serie-a",
+      "tournament_name": "Brasileirão Série A",
+      "edition_number": 2,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Daniel Oliveira",
+          "team_name": "ZéCoxinha F.C",
+          "cartola_team_id": "7875716",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Francisco Camello",
+          "team_name": "SC JACARANDAS",
+          "cartola_team_id": "13212913",
+          "technician_identity_key": "francisco_camello"
+        },
+        {
+          "position": 3,
+          "technician_name": "Leo Cominote",
+          "team_name": "Jokers United",
+          "cartola_team_id": "2432542",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2021,
+      "tournament_slug": "brasileirao-serie-b",
+      "tournament_name": "Brasileirão Série B",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Mauricio Merlo Oss",
+          "team_name": "BigodeMFC",
+          "cartola_team_id": "28492063",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Rodrigo Casali",
+          "team_name": "Fla Casali",
+          "cartola_team_id": "964776",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Rodrigo Lorencini",
+          "team_name": "Urubu Dez F.C",
+          "cartola_team_id": "7274",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2021,
+      "tournament_slug": "brasileirao-serie-b",
+      "tournament_name": "Brasileirão Série B",
+      "edition_number": 2,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Sérgio Fé",
+          "team_name": "ElloahManuella Fc",
+          "cartola_team_id": "4176832",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Aroldo Ramos Reis",
+          "team_name": "Arreis FC",
+          "cartola_team_id": "729311",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Jean Ambrozio",
+          "team_name": "Valentina Neto",
+          "cartola_team_id": "10760344",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2021,
+      "tournament_slug": "brasileirao-serie-c",
+      "tournament_name": "Brasileirão Série C",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Eduardo Seffrin",
+          "team_name": "SEFFRIN F.C",
+          "cartola_team_id": "13976164",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Enzo Medeiros",
+          "team_name": "PelélecoFC",
+          "cartola_team_id": "26445005",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Sérgio Fé",
+          "team_name": "$o Luxuria",
+          "cartola_team_id": "19821950",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2022,
+      "tournament_slug": "copa-do-brasil",
+      "tournament_name": "Copa do Brasil",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Romeu Menezes",
+          "team_name": "ROMEU FCR",
+          "cartola_team_id": "28686699",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Leo Cominote",
+          "team_name": "Jokers United",
+          "cartola_team_id": "2432542",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Daniel Oliveira",
+          "team_name": "ZéCoxinha F.C",
+          "cartola_team_id": "7875716",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2022,
+      "tournament_slug": "libertadores",
+      "tournament_name": "Libertadores",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Dayvson Soares",
+          "team_name": "Ousadia Sport C.",
+          "cartola_team_id": "612593",
+          "technician_identity_key": "dayvson_soares"
+        },
+        {
+          "position": 2,
+          "technician_name": "Henrique Lunz",
+          "team_name": "Tatu Frito",
+          "cartola_team_id": "1807770",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Aroldo Ramos Reis",
+          "team_name": "Arreis FC",
+          "cartola_team_id": "729311",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2022,
+      "tournament_slug": "sulamericana",
+      "tournament_name": "Sul-Americana",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Eric",
+          "team_name": "Rei Tchurba",
+          "cartola_team_id": "25581731",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Francisco Camello",
+          "team_name": "SC JACARANDAS",
+          "cartola_team_id": "13212913",
+          "technician_identity_key": "francisco_camello"
+        },
+        {
+          "position": 3,
+          "technician_name": "Jailson Silva (nego)",
+          "team_name": "Negocorrea10",
+          "cartola_team_id": "28122132",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2022,
+      "tournament_slug": "champions-league",
+      "tournament_name": "Champions League",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Isaac",
+          "team_name": "Time do ADM",
+          "cartola_team_id": "16424389",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Leo Cominote",
+          "team_name": "Jokers United",
+          "cartola_team_id": "2432542",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Aroldo Ramos Reis",
+          "team_name": "Arreis FC",
+          "cartola_team_id": "729311",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2022,
+      "tournament_slug": "europa-league",
+      "tournament_name": "Europa League",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Mauricio Merlo Oss",
+          "team_name": "BigodeMFC",
+          "cartola_team_id": "28492063",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Francisco Camello",
+          "team_name": "SC JACARANDAS",
+          "cartola_team_id": "13212913",
+          "technician_identity_key": "francisco_camello"
+        },
+        {
+          "position": 3,
+          "technician_name": "Rosemeire Fender",
+          "team_name": "Birinitgh F. C.",
+          "cartola_team_id": "12820052",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2022,
+      "tournament_slug": "supercopa-do-brasil",
+      "tournament_name": "Supercopa do Brasil",
+      "edition_number": 1,
+      "podium_places": 1,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Romeu Menezes",
+          "team_name": "ROMEU FCR",
+          "cartola_team_id": "28686699",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2022,
+      "tournament_slug": "recopa-sulamericana",
+      "tournament_name": "Recopa Sul-Americana",
+      "edition_number": 1,
+      "podium_places": 1,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Dayvson Soares",
+          "team_name": "Ousadia Sport C.",
+          "cartola_team_id": "612593",
+          "technician_identity_key": "dayvson_soares"
+        }
+      ]
+    },
+    {
+      "season": 2022,
+      "tournament_slug": "supercopa-uefa",
+      "tournament_name": "Supercopa da UEFA",
+      "edition_number": 1,
+      "podium_places": 1,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Mauricio Merlo Oss",
+          "team_name": "BigodeMFC",
+          "cartola_team_id": "28492063",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2022,
+      "tournament_slug": "brasileirao-serie-a",
+      "tournament_name": "Brasileirão Série A",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Henrique Lunz",
+          "team_name": "Tatu Frito",
+          "cartola_team_id": "1807770",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Laorindo Lunz",
+          "team_name": "Kid Lao FC",
+          "cartola_team_id": "9013579",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Rodrigo Lorencini",
+          "team_name": "Urubu Dez F.C",
+          "cartola_team_id": "7274",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2022,
+      "tournament_slug": "brasileirao-serie-b",
+      "tournament_name": "Brasileirão Série B",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Dayvson Soares",
+          "team_name": "Ousadia Sport C.",
+          "cartola_team_id": "612593",
+          "technician_identity_key": "dayvson_soares"
+        },
+        {
+          "position": 2,
+          "technician_name": "Paulo Sousa",
+          "team_name": "Miguel United F.C",
+          "cartola_team_id": "13596172",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Jandeilson",
+          "team_name": "SJE CITY",
+          "cartola_team_id": "26425633",
+          "technician_identity_key": "jandeilson"
+        }
+      ]
+    },
+    {
+      "season": 2022,
+      "tournament_slug": "brasileirao-serie-c",
+      "tournament_name": "Brasileirão Série C",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Isaac",
+          "team_name": "Time do ADM",
+          "cartola_team_id": "16424389",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Romeu Menezes",
+          "team_name": "ROMEU FCR",
+          "cartola_team_id": "28686699",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Wendell Silva",
+          "team_name": "Azaian Esporte Clube",
+          "cartola_team_id": "85112",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2022,
+      "tournament_slug": "mundial-de-clubes",
+      "tournament_name": "Mundial de Clubes",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Eric",
+          "team_name": "Rei Tchurba",
+          "cartola_team_id": "25581731",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Daniel Oliveira",
+          "team_name": "ZéCoxinha F.C",
+          "cartola_team_id": "7875716",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Rosemeire Fender",
+          "team_name": "Birinitgh F. C.",
+          "cartola_team_id": "12820052",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2023,
+      "tournament_slug": "copa-do-brasil",
+      "tournament_name": "Copa do Brasil",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Daniel Lacerda",
+          "team_name": "Kariri's F.C",
+          "cartola_team_id": "25205560",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Sérgio Fé",
+          "team_name": "ElloahManuella Fc",
+          "cartola_team_id": "4176832",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Eduardo Seffrin",
+          "team_name": "SEFFRIN F.C",
+          "cartola_team_id": "13976164",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2023,
+      "tournament_slug": "libertadores",
+      "tournament_name": "Libertadores",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Pedro Entringer",
+          "team_name": "FC TURMA DO DANONI",
+          "cartola_team_id": "906290",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Jordan lopes",
+          "team_name": "Exterminador de Patos 01",
+          "cartola_team_id": "26208131",
+          "technician_identity_key": "jordan_lopes"
+        },
+        {
+          "position": 3,
+          "technician_name": "Francisco Camello",
+          "team_name": "SC JACARANDAS",
+          "cartola_team_id": "13212913",
+          "technician_identity_key": "francisco_camello"
+        }
+      ]
+    },
+    {
+      "season": 2023,
+      "tournament_slug": "sulamericana",
+      "tournament_name": "Sul-Americana",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Dayvson Soares",
+          "team_name": "Ousadia Sport C.",
+          "cartola_team_id": "612593",
+          "technician_identity_key": "dayvson_soares"
+        },
+        {
+          "position": 2,
+          "technician_name": "Markos",
+          "team_name": "T3N3BROSO EC",
+          "cartola_team_id": "44572319",
+          "technician_identity_key": "markos"
+        },
+        {
+          "position": 3,
+          "technician_name": "JUNINHO MANGA ROSA",
+          "team_name": "Juninho Manga Rosa Abençoado",
+          "cartola_team_id": "14293975",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2023,
+      "tournament_slug": "champions-league",
+      "tournament_name": "Champions League",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Wendell Silva",
+          "team_name": "Azaian Esporte Clube",
+          "cartola_team_id": "85112",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Jandeilson",
+          "team_name": "SJE UNITED",
+          "cartola_team_id": "13988759",
+          "technician_identity_key": "jandeilson"
+        },
+        {
+          "position": 3,
+          "technician_name": "Xandao",
+          "team_name": "PORCO DOIDO OPRESSOR 23",
+          "cartola_team_id": "2707330",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2023,
+      "tournament_slug": "europa-league",
+      "tournament_name": "Europa League",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Eduardo Martins",
+          "team_name": "Desembestados SCFC",
+          "cartola_team_id": "3040775",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Aldemir",
+          "team_name": "Campeão de Resplendor",
+          "cartola_team_id": "1031750",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Adriano Spalenza",
+          "team_name": "Suricato CRS",
+          "cartola_team_id": "18331260",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2023,
+      "tournament_slug": "supercopa-do-brasil",
+      "tournament_name": "Supercopa do Brasil",
+      "edition_number": 1,
+      "podium_places": 1,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Daniel Lacerda",
+          "team_name": "Kariri's F.C",
+          "cartola_team_id": "25205560",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2023,
+      "tournament_slug": "recopa-sulamericana",
+      "tournament_name": "Recopa Sul-Americana",
+      "edition_number": 1,
+      "podium_places": 1,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Dayvson Soares",
+          "team_name": "Ousadia Sport C.",
+          "cartola_team_id": "612593",
+          "technician_identity_key": "dayvson_soares"
+        }
+      ]
+    },
+    {
+      "season": 2023,
+      "tournament_slug": "supercopa-uefa",
+      "tournament_name": "Supercopa da UEFA",
+      "edition_number": 1,
+      "podium_places": 1,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Wendell Silva",
+          "team_name": "Azaian Esporte Clube",
+          "cartola_team_id": "85112",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2023,
+      "tournament_slug": "brasileirao-serie-a",
+      "tournament_name": "Brasileirão Série A",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Mauricio Merlo Oss",
+          "team_name": "BigodeMFC",
+          "cartola_team_id": "28492063",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Daniel Oliveira",
+          "team_name": "ZéCoxinha F.C",
+          "cartola_team_id": "7875716",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Dayvson Soares",
+          "team_name": "Ousadia Sport C.",
+          "cartola_team_id": "612593",
+          "technician_identity_key": "dayvson_soares"
+        }
+      ]
+    },
+    {
+      "season": 2023,
+      "tournament_slug": "brasileirao-serie-b",
+      "tournament_name": "Brasileirão Série B",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Wendell Silva",
+          "team_name": "Azaian Esporte Clube",
+          "cartola_team_id": "85112",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Dayvson Soares",
+          "team_name": "E.C. Águia Negra RB",
+          "cartola_team_id": "5698634",
+          "technician_identity_key": "dayvson_soares"
+        },
+        {
+          "position": 3,
+          "technician_name": "Jailson Silva (nego)",
+          "team_name": "Negocorrea10",
+          "cartola_team_id": "28122132",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2023,
+      "tournament_slug": "brasileirao-serie-c",
+      "tournament_name": "Brasileirão Série C",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Jandeilson",
+          "team_name": "SJE UNITED",
+          "cartola_team_id": "13988759",
+          "technician_identity_key": "jandeilson"
+        },
+        {
+          "position": 2,
+          "technician_name": "Edemir",
+          "team_name": "Guerreiro da Villa",
+          "cartola_team_id": "144637",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Jordan lopes",
+          "team_name": "Exterminador de Patos 01",
+          "cartola_team_id": "26208131",
+          "technician_identity_key": "jordan_lopes"
+        }
+      ]
+    },
+    {
+      "season": 2023,
+      "tournament_slug": "mundial-de-clubes",
+      "tournament_name": "Mundial de Clubes",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Henrique Lunz",
+          "team_name": "Tatu Frito",
+          "cartola_team_id": "1807770",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Wendell Silva",
+          "team_name": "Azaian Esporte Clube",
+          "cartola_team_id": "85112",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Markos",
+          "team_name": "T3N3BROSO EC",
+          "cartola_team_id": "44572319",
+          "technician_identity_key": "markos"
+        }
+      ]
+    },
+    {
+      "season": 2024,
+      "tournament_slug": "copa-do-brasil",
+      "tournament_name": "Copa do Brasil",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Jandeilson",
+          "team_name": "SJE CITY",
+          "cartola_team_id": "26425633",
+          "technician_identity_key": "jandeilson"
+        },
+        {
+          "position": 2,
+          "technician_name": "Wendell Silva",
+          "team_name": "Azaian Esporte Clube",
+          "cartola_team_id": "85112",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Francisco Camello",
+          "team_name": "SC JACARANDAS",
+          "cartola_team_id": "13212913",
+          "technician_identity_key": "francisco_camello"
+        }
+      ]
+    },
+    {
+      "season": 2024,
+      "tournament_slug": "libertadores",
+      "tournament_name": "Libertadores",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Edemir",
+          "team_name": "Guerreiro da Villa",
+          "cartola_team_id": "144637",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "João Kennedy",
+          "team_name": "Brutalsportclub",
+          "cartola_team_id": "13575192",
+          "technician_identity_key": "joao_kennedy"
+        },
+        {
+          "position": 3,
+          "technician_name": "Adriano Spalenza",
+          "team_name": "Suricato CRS",
+          "cartola_team_id": "18331260",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2024,
+      "tournament_slug": "sulamericana",
+      "tournament_name": "Sul-Americana",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Dayvson Soares",
+          "team_name": "E.C. Águia Negra RB",
+          "cartola_team_id": "5698634",
+          "technician_identity_key": "dayvson_soares"
+        },
+        {
+          "position": 2,
+          "technician_name": "Francisco Camello",
+          "team_name": "SC JACARANDAS",
+          "cartola_team_id": "13212913",
+          "technician_identity_key": "francisco_camello"
+        },
+        {
+          "position": 3,
+          "technician_name": "Rushdie Branly",
+          "team_name": "WcDias",
+          "cartola_team_id": "14147208",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2024,
+      "tournament_slug": "champions-league",
+      "tournament_name": "Champions League",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Jandeilson",
+          "team_name": "SJE UNITED",
+          "cartola_team_id": "13988759",
+          "technician_identity_key": "jandeilson"
+        },
+        {
+          "position": 2,
+          "technician_name": "João Kennedy",
+          "team_name": "Brutalsportclub",
+          "cartola_team_id": "13575192",
+          "technician_identity_key": "joao_kennedy"
+        },
+        {
+          "position": 3,
+          "technician_name": "Pedro Entringer",
+          "team_name": "FC TURMA DO DANONI",
+          "cartola_team_id": "906290",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2024,
+      "tournament_slug": "europa-league",
+      "tournament_name": "Europa League",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Leonardo Misse",
+          "team_name": "Missemare FC",
+          "cartola_team_id": "3331024",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Aroldo Ramos Reis",
+          "team_name": "Arreis FC",
+          "cartola_team_id": "729311",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Edemir",
+          "team_name": "Guerreiro da Villa",
+          "cartola_team_id": "144637",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2024,
+      "tournament_slug": "supercopa-do-brasil",
+      "tournament_name": "Supercopa do Brasil",
+      "edition_number": 1,
+      "podium_places": 1,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Jandeilson",
+          "team_name": "SJE CITY",
+          "cartola_team_id": "26425633",
+          "technician_identity_key": "jandeilson"
+        }
+      ]
+    },
+    {
+      "season": 2024,
+      "tournament_slug": "recopa-sulamericana",
+      "tournament_name": "Recopa Sul-Americana",
+      "edition_number": 1,
+      "podium_places": 1,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Edemir",
+          "team_name": "Guerreiro da Villa",
+          "cartola_team_id": "144637",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2024,
+      "tournament_slug": "supercopa-uefa",
+      "tournament_name": "Supercopa da UEFA",
+      "edition_number": 1,
+      "podium_places": 1,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Jandeilson",
+          "team_name": "SJE UNITED",
+          "cartola_team_id": "13988759",
+          "technician_identity_key": "jandeilson"
+        }
+      ]
+    },
+    {
+      "season": 2024,
+      "tournament_slug": "brasileirao-serie-a",
+      "tournament_name": "Brasileirão Série A",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Wendell Silva",
+          "team_name": "Azaian Esporte Clube",
+          "cartola_team_id": "85112",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Daniel Lacerda",
+          "team_name": "Kariri's F.C",
+          "cartola_team_id": "25205560",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Eduardo Martins",
+          "team_name": "Desembestados SCFC",
+          "cartola_team_id": "3040775",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2024,
+      "tournament_slug": "brasileirao-serie-b",
+      "tournament_name": "Brasileirão Série B",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Jordan lopes",
+          "team_name": "Exterminador de Patos 01",
+          "cartola_team_id": "26208131",
+          "technician_identity_key": "jordan_lopes"
+        },
+        {
+          "position": 2,
+          "technician_name": "Jandeilson",
+          "team_name": "SJE UNITED",
+          "cartola_team_id": "13988759",
+          "technician_identity_key": "jandeilson"
+        },
+        {
+          "position": 3,
+          "technician_name": "Henrique Lunz",
+          "team_name": "Tatu Tarja Preta",
+          "cartola_team_id": "13469844",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2024,
+      "tournament_slug": "brasileirao-serie-c",
+      "tournament_name": "Brasileirão Série C",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Cézar Augusto",
+          "team_name": "SD Kvra FC",
+          "cartola_team_id": "8618805",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Breno André",
+          "team_name": "F.C MAVERKING",
+          "cartola_team_id": "968063",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Rushdie Branly",
+          "team_name": "WcDias",
+          "cartola_team_id": "14147208",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2024,
+      "tournament_slug": "mundial-de-clubes",
+      "tournament_name": "Mundial de Clubes",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Leonardo Misse",
+          "team_name": "Missemare FC",
+          "cartola_team_id": "3331024",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Eduardo Seffrin",
+          "team_name": "SEFFRIN F.C",
+          "cartola_team_id": "13976164",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Jandeilson",
+          "team_name": "SJE UNITED",
+          "cartola_team_id": "13988759",
+          "technician_identity_key": "jandeilson"
+        }
+      ]
+    },
+    {
+      "season": 2025,
+      "tournament_slug": "copa-do-brasil",
+      "tournament_name": "Copa do Brasil",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Adriano Spalenza",
+          "team_name": "Suricato CRS",
+          "cartola_team_id": "18331260",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Hyan Santos",
+          "team_name": "Red Label FC 77",
+          "cartola_team_id": "13913019",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Breno André",
+          "team_name": "F.C MAVERKING",
+          "cartola_team_id": "968063",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2025,
+      "tournament_slug": "libertadores",
+      "tournament_name": "Libertadores",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Francisco Camello",
+          "team_name": "SC JACARANDAS",
+          "cartola_team_id": "13212913",
+          "technician_identity_key": "francisco_camello"
+        },
+        {
+          "position": 2,
+          "technician_name": "Eduardo Seffrin",
+          "team_name": "SEFFRIN F.C",
+          "cartola_team_id": "13976164",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Josué De Paula",
+          "team_name": "De Paul@",
+          "cartola_team_id": "19216721",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2025,
+      "tournament_slug": "sulamericana",
+      "tournament_name": "Sul-Americana",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "MAURO",
+          "team_name": "FONTINHA  FC",
+          "cartola_team_id": "338339",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Cézar Augusto",
+          "team_name": "SD Kvra FC",
+          "cartola_team_id": "8618805",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Aroldo Ramos Reis",
+          "team_name": "Arreis FC",
+          "cartola_team_id": "729311",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2025,
+      "tournament_slug": "champions-league",
+      "tournament_name": "Champions League",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Josué De Paula",
+          "team_name": "De Paul@",
+          "cartola_team_id": "19216721",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Rushdie Branly",
+          "team_name": "WcDias",
+          "cartola_team_id": "14147208",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Wendell Silva",
+          "team_name": "Azaian Esporte Clube",
+          "cartola_team_id": "85112",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2025,
+      "tournament_slug": "europa-league",
+      "tournament_name": "Europa League",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Marcão Pereira",
+          "team_name": "S.C. CHOPP PIZZA",
+          "cartola_team_id": "1090533",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Tiago Altoé",
+          "team_name": "Flatiago FC",
+          "cartola_team_id": "81672",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Sérgio Fé",
+          "team_name": "ElloahManuella Fc",
+          "cartola_team_id": "4176832",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2025,
+      "tournament_slug": "supercopa-do-brasil",
+      "tournament_name": "Supercopa do Brasil",
+      "edition_number": 1,
+      "podium_places": 1,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Wendell Silva",
+          "team_name": "Azaian Esporte Clube",
+          "cartola_team_id": "85112",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2025,
+      "tournament_slug": "recopa-sulamericana",
+      "tournament_name": "Recopa Sul-Americana",
+      "edition_number": 1,
+      "podium_places": 1,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Francisco Camello",
+          "team_name": "SC JACARANDAS",
+          "cartola_team_id": "13212913",
+          "technician_identity_key": "francisco_camello"
+        }
+      ]
+    },
+    {
+      "season": 2025,
+      "tournament_slug": "supercopa-uefa",
+      "tournament_name": "Supercopa da UEFA",
+      "edition_number": 1,
+      "podium_places": 1,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Josué De Paula",
+          "team_name": "De Paul@",
+          "cartola_team_id": "19216721",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2025,
+      "tournament_slug": "brasileirao-serie-a",
+      "tournament_name": "Brasileirão Série A",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Eduardo Seffrin",
+          "team_name": "SEFFRIN F.C",
+          "cartola_team_id": "13976164",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Jordan lopes",
+          "team_name": "Exterminador de Patos 01",
+          "cartola_team_id": "26208131",
+          "technician_identity_key": "jordan_lopes"
+        },
+        {
+          "position": 3,
+          "technician_name": "Francisco Camello",
+          "team_name": "Kamellouco FC",
+          "cartola_team_id": "5085032",
+          "technician_identity_key": "francisco_camello"
+        }
+      ]
+    },
+    {
+      "season": 2025,
+      "tournament_slug": "brasileirao-serie-b",
+      "tournament_name": "Brasileirão Série B",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Hyan Santos",
+          "team_name": "Red Label FC 77",
+          "cartola_team_id": "13913019",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Sérgio Fé",
+          "team_name": "ElloahManuella Fc",
+          "cartola_team_id": "4176832",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Xandao",
+          "team_name": "PORCOOPRESSOR25",
+          "cartola_team_id": "2707330",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2025,
+      "tournament_slug": "brasileirao-serie-c",
+      "tournament_name": "Brasileirão Série C",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Tiago Altoé",
+          "team_name": "Flatiago FC",
+          "cartola_team_id": "81672",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Cézar Augusto",
+          "team_name": "04 Julho Kvra CT2",
+          "cartola_team_id": "49643744",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Patricio",
+          "team_name": "Nahesa Kai",
+          "cartola_team_id": "50211029",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2025,
+      "tournament_slug": "intercontinental",
+      "tournament_name": "Intercontinental",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Cézar Augusto",
+          "team_name": "SD Kvra FC",
+          "cartola_team_id": "8618805",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Marcão Pereira",
+          "team_name": "S.C. CHOPP PIZZA",
+          "cartola_team_id": "1090533",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Josué De Paula",
+          "team_name": "De Paul@",
+          "cartola_team_id": "19216721",
+          "technician_identity_key": null
+        }
+      ]
+    },
+    {
+      "season": 2025,
+      "tournament_slug": "mundial-de-clubes",
+      "tournament_name": "Mundial de Clubes",
+      "edition_number": 1,
+      "podium_places": 3,
+      "entries": [
+        {
+          "position": 1,
+          "technician_name": "Jefferson Vieira",
+          "team_name": "Los Bagres JFC",
+          "cartola_team_id": "49226978",
+          "technician_identity_key": null
+        },
+        {
+          "position": 2,
+          "technician_name": "Eduardo Seffrin",
+          "team_name": "SEFFRIN F.C",
+          "cartola_team_id": "13976164",
+          "technician_identity_key": null
+        },
+        {
+          "position": 3,
+          "technician_name": "Mauri Gomes",
+          "team_name": "NEW SANTANA CITY FC",
+          "cartola_team_id": "2631292",
+          "technician_identity_key": null
+        }
+      ]
+    }
+  ]
+}
