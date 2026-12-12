@@ -136,7 +136,8 @@ const SeasonHistory = () => {
           </div>
           <span className="text-sm text-primary">Abrir →</span>
         </Link>
-\n        {loading ? (
+
+        {loading ? (
           <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
         ) : error && archives.length === 0 ? (
           <Alert variant="destructive"><AlertCircle className="h-4 w-4" /><AlertDescription>{error}</AlertDescription></Alert>
