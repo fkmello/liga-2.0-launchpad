@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import AppLayout from '@/components/layout/AppLayout';
+import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { Archive, CalendarDays, Loader2, Trophy, Medal, AlertCircle } from 'lucide-react';
+import { Archive, CalendarDays, Loader2, Trophy, Medal, AlertCircle, History } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -127,7 +128,15 @@ const SeasonHistory = () => {
           </div>
         </header>
 
-        {loading ? (
+        <Link to="/history/records" className="flex items-center gap-3 rounded-lg border bg-card p-3 transition-colors hover:border-primary">
+          <History className="h-5 w-5 text-primary" />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold">Histórico de competições · 2018–2025</p>
+            <p className="text-xs text-muted-foreground">Consulte pódios, técnicos e equipes das temporadas anteriores.</p>
+          </div>
+          <span className="text-sm text-primary">Abrir →</span>
+        </Link>
+\n        {loading ? (
           <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
         ) : error && archives.length === 0 ? (
           <Alert variant="destructive"><AlertCircle className="h-4 w-4" /><AlertDescription>{error}</AlertDescription></Alert>
