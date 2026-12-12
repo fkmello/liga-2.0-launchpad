@@ -66,12 +66,10 @@ const HistoricalRecords = () => {
       'leonardo misse': { key: 'leonardo_misse', name: 'Leonardo Misse' },
       'patricio': { key: 'patricio', name: 'Patricio' },
       'mauro': { key: 'mauro', name: 'Mauro' },
-      'cézar augusto': { key: 'cezar_augusto', name: 'Cézar Augusto' },
       'cezar augusto': { key: 'cezar_augusto', name: 'Cézar Augusto' },
       'jordan lopes': { key: 'jordan_lopes', name: 'Jordan Lopes' },
       'dayvson soares': { key: 'dayvson_soares', name: 'Dayvson Soares' },
       'francisco camello': { key: 'francisco_camello', name: 'Francisco Camello' },
-      'marcão pereira': { key: 'marcao_pereira', name: 'Marcão Pereira' },
       'marcao pereira': { key: 'marcao_pereira', name: 'Marcão Pereira' },
       'xandao': { key: 'xandao', name: 'Xandao' },
     };
