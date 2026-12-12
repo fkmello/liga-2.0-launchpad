@@ -60,17 +60,39 @@ const HistoricalRecords = () => {
   }, [entries, season]);
 
   const technicians = useMemo(() => {
+    const confirmedNames: Record<string, { key: string; name: string }> = {
+      'henrique lunz': { key: 'henrique_lunz', name: 'Henrique Lunz' },
+      'juninho manga rosa': { key: 'juninho_manga_rosa', name: 'Juninho Manga Rosa' },
+      'leonardo misse': { key: 'leonardo_misse', name: 'Leonardo Misse' },
+      'patricio': { key: 'patricio', name: 'Patricio' },
+      'mauro': { key: 'mauro', name: 'Mauro' },
+      'cézar augusto': { key: 'cezar_augusto', name: 'Cézar Augusto' },
+      'cezar augusto': { key: 'cezar_augusto', name: 'Cézar Augusto' },
+      'jordan lopes': { key: 'jordan_lopes', name: 'Jordan Lopes' },
+      'dayvson soares': { key: 'dayvson_soares', name: 'Dayvson Soares' },
+      'francisco camello': { key: 'francisco_camello', name: 'Francisco Camello' },
+      'marcão pereira': { key: 'marcao_pereira', name: 'Marcão Pereira' },
+      'marcao pereira': { key: 'marcao_pereira', name: 'Marcão Pereira' },
+      'xandao': { key: 'xandao', name: 'Xandao' },
+    };
     const groups = new Map<string, Entry[]>();
-    entries.filter(row => row.technician_identity_key).forEach(row => {
-      const key = row.technician_identity_key!;
+    entries.forEach(row => {
+      const normalizedName = row.technician_name.trim().toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
+      const confirmed = confirmedNames[normalizedName];
+      const key = confirmed?.key ?? row.technician_identity_key ?? 'name:' + normalizedName;
       groups.set(key, [...(groups.get(key) ?? []), row]);
     });
-    return [...groups.entries()].map(([key, records]) => ({
-      key, name: records[0].technician_name, records,
-      titles: records.filter(row => row.position === 1).length,
-      podiums: records.length,
-      seasons: new Set(records.map(row => row.season)).size,
-    })).sort((a,b) => b.titles-a.titles || b.podiums-a.podiums || a.name.localeCompare(b.name,'pt-BR'));
+    return [...groups.entries()].map(([key, records]) => {
+      const normalizedName = records[0].technician_name.trim().toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
+      const confirmed = confirmedNames[normalizedName];
+      const teamNames = [...new Set(records.map(row => row.team_name))].sort((a,b) => a.localeCompare(b, 'pt-BR'));
+      return {
+        key, name: confirmed?.name ?? records[0].technician_name, records, teamNames,
+        titles: records.filter(row => row.position === 1).length,
+        podiums: records.length,
+        seasons: new Set(records.map(row => row.season)).size,
+      };
+    }).sort((a,b) => b.titles-a.titles || b.podiums-a.podiums || a.name.localeCompare(b.name,'pt-BR'));
   }, [entries]);
 
   const teams = useMemo(() => {
@@ -119,10 +141,10 @@ const HistoricalRecords = () => {
               </Card>)}
             </TabsContent>
             <TabsContent value="technicians" className="space-y-3">
-              <div className="relative"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={search} onChange={event=>{setSearch(event.target.value);setSelectedTechnician('');}} placeholder="Buscar técnico com identidade confirmada..." className="pl-9" /></div>
-              {currentTechnician ? <div className="space-y-3"><button onClick={()=>setSelectedTechnician('')} className="text-sm text-primary">← Voltar à lista</button><Card><CardHeader><CardTitle>{currentTechnician.name}</CardTitle></CardHeader><CardContent className="grid grid-cols-3 gap-2 text-center"><div><p className="text-2xl font-bold">{currentTechnician.titles}</p><p className="text-xs text-muted-foreground">Títulos</p></div><div><p className="text-2xl font-bold">{currentTechnician.podiums}</p><p className="text-xs text-muted-foreground">Pódios</p></div><div><p className="text-2xl font-bold">{currentTechnician.seasons}</p><p className="text-xs text-muted-foreground">Temporadas</p></div></CardContent></Card>{currentTechnician.records.slice().sort((a,b)=>b.season-a.season || a.position-b.position).map(row=><RecordCard key={row.id} row={row} />)}</div> : filteredTechnicians.map(row=><button key={row.key} onClick={()=>setSelectedTechnician(row.key)} className="w-full text-left"><Card className="transition-colors hover:border-primary"><CardContent className="flex items-center gap-3 p-3"><Shield className="h-8 w-8 text-primary" /><div className="min-w-0 flex-1"><p className="font-semibold">{row.name}</p><p className="text-xs text-muted-foreground">{row.podiums} pódios · {row.titles} títulos</p></div><Badge variant="secondary">{row.seasons} temp.</Badge></CardContent></Card></button>)}
-              {filteredTechnicians.length===0 && !currentTechnician && <p className="py-6 text-center text-sm text-muted-foreground">Nenhum técnico confirmado encontrado.</p>}
-              <p className="text-xs text-muted-foreground">Os demais nomes permanecem registrados nos pódios, sem consolidação automática de identidade.</p>
+              <div className="relative"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={search} onChange={event=>{setSearch(event.target.value);setSelectedTechnician('');}} placeholder="Buscar qualquer técnico histórico..." className="pl-9" /></div>
+              {currentTechnician ? <div className="space-y-3"><button onClick={()=>setSelectedTechnician('')} className="text-sm text-primary">← Voltar à lista</button><Card><CardHeader><CardTitle>{currentTechnician.name}</CardTitle><p className="text-sm text-muted-foreground">Equipes: {currentTechnician.teamNames.join(", ")}</p></CardHeader><CardContent className="grid grid-cols-3 gap-2 text-center"><div><p className="text-2xl font-bold">{currentTechnician.titles}</p><p className="text-xs text-muted-foreground">Títulos</p></div><div><p className="text-2xl font-bold">{currentTechnician.podiums}</p><p className="text-xs text-muted-foreground">Pódios</p></div><div><p className="text-2xl font-bold">{currentTechnician.seasons}</p><p className="text-xs text-muted-foreground">Temporadas</p></div></CardContent></Card>{currentTechnician.records.slice().sort((a,b)=>b.season-a.season || a.position-b.position).map(row=><RecordCard key={row.id} row={row} />)}</div> : filteredTechnicians.map(row=><button key={row.key} onClick={()=>setSelectedTechnician(row.key)} className="w-full text-left"><Card className="transition-colors hover:border-primary"><CardContent className="flex items-center gap-3 p-3"><Shield className="h-8 w-8 text-primary" /><div className="min-w-0 flex-1"><p className="font-semibold">{row.name}</p><p className="text-xs text-muted-foreground">{row.podiums} pódios · {row.titles} títulos</p></div><Badge variant="secondary">{row.seasons} temp.</Badge></CardContent></Card></button>)}
+              {filteredTechnicians.length===0 && !currentTechnician && <p className="py-6 text-center text-sm text-muted-foreground">Nenhum técnico encontrado.</p>}
+              <p className="text-xs text-muted-foreground">A lista inclui todos os técnicos identificados nos pódios históricos, mesmo sem cadastro no aplicativo. Identidades confirmadas foram reunidas; os demais nomes são mantidos individualmente.</p>
             </TabsContent>
             <TabsContent value="teams" className="space-y-3">
               <div className="relative"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={search} onChange={event=>{setSearch(event.target.value);setSelectedTeam('');}} placeholder="Buscar equipe ou ID Cartola..." className="pl-9" /></div>
