@@ -60,18 +60,18 @@ const HistoricalRecords = () => {
   }, [entries, season]);
 
   const technicians = useMemo(() => {
-    const confirmedNames: Record<string, { key: string; name: string }> = {
-      'henrique lunz': { key: 'henrique_lunz', name: 'Henrique Lunz' },
-      'juninho manga rosa': { key: 'juninho_manga_rosa', name: 'Juninho Manga Rosa' },
-      'leonardo misse': { key: 'leonardo_misse', name: 'Leonardo Misse' },
-      'patricio': { key: 'patricio', name: 'Patricio' },
-      'mauro': { key: 'mauro', name: 'Mauro' },
-      'cezar augusto': { key: 'cezar_augusto', name: 'Cézar Augusto' },
-      'jordan lopes': { key: 'jordan_lopes', name: 'Jordan Lopes' },
-      'dayvson soares': { key: 'dayvson_soares', name: 'Dayvson Soares' },
-      'francisco camello': { key: 'francisco_camello', name: 'Francisco Camello' },
-      'marcao pereira': { key: 'marcao_pereira', name: 'Marcão Pereira' },
-      'xandao': { key: 'xandao', name: 'Xandao' },
+    const confirmedNames: Record<string, { key: string; name: string; currentTeams?: string[] }> = {
+       'henrique lunz': { key: 'henrique_lunz', name: 'Henrique Lunz', currentTeams: ['Tatu Frito'] },
+      'juninho manga rosa': { key: 'juninho_manga_rosa', name: 'Juninho Manga Rosa', currentTeams: ['J3D 03/22'] },
+      'leonardo misse': { key: 'leonardo_misse', name: 'Leonardo Misse', currentTeams: ['SAF Milionários FC'] },
+      'patricio': { key: 'patricio', name: 'Patricio', currentTeams: ['Furion 77 FC'] },
+      'mauro': { key: 'mauro', name: 'Mauro', currentTeams: ['FONTINHA FC'] },
+      'cezar augusto': { key: 'cezar_augusto', name: 'Cézar Augusto', currentTeams: ['CB Kvra FC'] },
+      'jordan lopes': { key: 'jordan_lopes', name: 'Jordan Lopes', currentTeams: ['Exterminador de Patos 40'] },
+      'dayvson soares': { key: 'dayvson_soares', name: 'Dayvson Soares', currentTeams: ['Ousadia Sport C.', 'E.C. Águia Negra RB'] },
+      'francisco camello': { key: 'francisco_camello', name: 'Francisco Camello', currentTeams: ['SC JACARANDAS'] },
+      'marcao pereira': { key: 'marcao_pereira', name: 'Marcão Pereira', currentTeams: ['SAF CHOPP PIZZA'] },
+      'xandao': { key: 'xandao', name: 'Xandao', currentTeams: ['PORCOOPRESSOR26'] },
     };
     const groups = new Map<string, Entry[]>();
     entries.forEach(row => {
@@ -83,7 +83,7 @@ const HistoricalRecords = () => {
     return [...groups.entries()].map(([key, records]) => {
       const normalizedName = records[0].technician_name.trim().toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
       const confirmed = confirmedNames[normalizedName];
-      const teamNames = [...new Set(records.map(row => row.team_name))].sort((a,b) => a.localeCompare(b, 'pt-BR'));
+      const teamNames = [...new Set([...records.map(row => row.team_name), ...(confirmed?.currentTeams ?? [])])].sort((a,b) => a.localeCompare(b, 'pt-BR'));
       return {
         key, name: confirmed?.name ?? records[0].technician_name, records, teamNames,
         titles: records.filter(row => row.position === 1).length,
