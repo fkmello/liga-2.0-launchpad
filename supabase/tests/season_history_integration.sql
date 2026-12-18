@@ -2,6 +2,7 @@
 -- Apply the season-history and classic-league migrations to a disposable PostgreSQL database.
 \i supabase/migrations/20261031193000_season_history_foundation.sql
 \i supabase/migrations/20261101130000_archive_season_history_rpc.sql
+\i supabase/migrations/20261218190000_season_archive_competition_manager_names.sql
 \i supabase/migrations/20261107153000_classic_league_snapshots.sql
 
 -- Validate the classic-league snapshot schema, access boundaries and invariants.
@@ -54,14 +55,14 @@ DECLARE
   v_id uuid;
   v_payload jsonb := '{
     "league":"ci-test","season":2098,
-    "summary":{"seasonFinalized":true,"generatedAt":"ci"},
+    "summary":{"seasonFinalized":true,"managerAssignmentsConfirmed":true,"generatedAt":"ci"},
     "standings":[
       {"position":1,"team_name":"Time A","total_points":123.45},
       {"position":2,"team_name":"Time B","total_points":100.25}
     ],
     "competitions":[
       {"slug":"copa-teste","name":"Copa Teste","status":"complete",
-       "champion_name":"Time A","runner_up_name":"Time B"}
+       "champion_name":"Time A","champion_manager_name":"Manager A","runner_up_name":"Time B","runner_up_manager_name":"Manager B"}
     ]
   }'::jsonb;
 BEGIN
@@ -84,12 +85,27 @@ BEGIN
     IF SQLERRM = 'FAIL: string seasonFinalized was accepted' THEN RAISE; END IF;
   END;
 
+  -- Strict boolean confirmation: the string "true" for manager assignments must not pass.
+  BEGIN
+    PERFORM public.archive_season_history(
+      jsonb_set(v_payload,'{summary,managerAssignmentsConfirmed}','"true"'::jsonb)
+    );
+    RAISE EXCEPTION 'FAIL: string managerAssignmentsConfirmed was accepted';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM = 'FAIL: string managerAssignmentsConfirmed was accepted' THEN RAISE; END IF;
+  END;
+
+  -- Manager identities are persisted as part of each podium snapshot.
   v_id := public.archive_season_history(v_payload);
   IF (SELECT count(*) FROM public.season_archive_standings WHERE archive_id=v_id) <> 2 THEN
     RAISE EXCEPTION 'FAIL: standings were not inserted';
   END IF;
   IF (SELECT count(*) FROM public.season_archive_competitions WHERE archive_id=v_id) <> 1 THEN
     RAISE EXCEPTION 'FAIL: competition was not inserted';
+  END IF;
+  IF (SELECT champion_manager_name FROM public.season_archive_competitions WHERE archive_id=v_id) <> 'Manager A'
+     OR (SELECT runner_up_manager_name FROM public.season_archive_competitions WHERE archive_id=v_id) <> 'Manager B' THEN
+    RAISE EXCEPTION 'FAIL: podium manager identities were not persisted';
   END IF;
   IF EXISTS (SELECT 1 FROM public.season_archive_standings WHERE archive_id=v_id AND profile_id IS NOT NULL) THEN
     RAISE EXCEPTION 'FAIL: profile_id should remain NULL';
