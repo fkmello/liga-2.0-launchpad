@@ -1,5 +1,5 @@
 -- Store the responsible manager alongside each podium placement.
--- The values are captured from the team's linked profile when an admin archives the season.
+-- The names are admin-confirmed for the achievement; current-profile names are only editable suggestions.
 ALTER TABLE public.season_archive_competitions
   ADD COLUMN IF NOT EXISTS champion_manager_name text,
   ADD COLUMN IF NOT EXISTS runner_up_manager_name text,
