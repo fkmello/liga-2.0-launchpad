@@ -109,7 +109,14 @@ const HistoricalRecords = () => {
         return;
       }
 
-      const historical = (historicalResult.data ?? []) as Entry[];
+      const historical = ((historicalResult.data ?? []) as Entry[]).map(row => {
+        const confirmed = HISTORICAL_TECHNICIAN_KEYS[normalize(row.technician_name)];
+        return {
+          ...row,
+          technician_identity_key: confirmed?.key ?? row.technician_identity_key ?? (row.technician_name ? 'name:' + normalize(row.technician_name) : null),
+          technician_name: confirmed?.name ?? row.technician_name,
+        };
+      });
       const archives = (archivesResult.data ?? []) as Archive[];
       let archivedEntries: Entry[] = [];
       if (archives.length) {
