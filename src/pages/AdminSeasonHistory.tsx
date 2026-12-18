@@ -52,6 +52,9 @@ const AdminSeasonHistory = () => {
       supabase
         .from('tournament_settings')
         .select('slug, enabled, finished'),
+      supabase
+        .from('user_teams')
+        .select('id_cartola, user_id'),
     ]);
 
     if (cacheResult.error) {
@@ -64,6 +67,36 @@ const AdminSeasonHistory = () => {
     const settings = (settingsResult.data ?? []) as TournamentSettingSnapshot[];
     const result = buildSeasonHistoryPreview(parsedSeason, (cacheResult.data ?? []) as any, settings);
     if (settingsResult.error) result.warnings.unshift('Não foi possível consultar as configurações dos torneios; a situação de habilitação/finalização precisa ser conferida manualmente.');
+    if (teamOwnersResult.error) {
+      result.warnings.unshift('Não foi possível consultar os responsáveis atuais das equipes; os técnicos não serão preenchidos automaticamente neste arquivamento.');
+    } else {
+      const ownerRows = (teamOwnersResult.data ?? []) as Array<{ id_cartola: string | null; user_id: string }>;
+      const usersByTeam = new Map<string, Set<string>>();
+      ownerRows.forEach(row => {
+        if (!row.id_cartola || !row.user_id) return;
+        const users = usersByTeam.get(row.id_cartola) ?? new Set<string>();
+        users.add(row.user_id);
+        usersByTeam.set(row.id_cartola, users);
+      });
+      const uniqueUserIds = [...new Set([...usersByTeam.values()].filter(users => users.size === 1).map(users => [...users][0]))];
+      const profileResult = uniqueUserIds.length
+        ? await supabase.from('profiles').select('user_id, cartoleiro_name').in('user_id', uniqueUserIds)
+        : { data: [], error: null };
+      if (profileResult.error) {
+        result.warnings.unshift('Não foi possível consultar os nomes dos técnicos; revise os responsáveis antes do arquivamento.');
+      } else {
+        const profileNames = new Map((profileResult.data ?? []).map((profile: any) => [profile.user_id, profile.cartoleiro_name]));
+        const managerByTeamId = new Map<string, string>();
+        usersByTeam.forEach((users, teamId) => {
+          if (users.size !== 1) return;
+          const managerName = profileNames.get([...users][0]);
+          if (typeof managerName === 'string' && managerName.trim()) managerByTeamId.set(teamId, managerName.trim());
+        });
+        result.standings = result.standings.map(row => ({
+          ...row, managerName: row.cartolaTeamId ? managerByTeamId.get(row.cartolaTeamId) ?? null : null,
+        }));
+      }
+    }
     setPreview(result);
     setLoading(false);
     toast.success('Prévia gerada. Nenhum dado foi gravado ou arquivado.');
@@ -94,6 +127,9 @@ const AdminSeasonHistory = () => {
         const champion = item.podium.find(entry => entry.position === 1);
         const runnerUp = item.podium.find(entry => entry.position === 2);
         const third = item.podium.find(entry => entry.position === 3);
+        const managerFor = (teamName: string | null | undefined) => teamName
+          ? preview.standings.find(row => row.teamName.trim().toLocaleLowerCase('pt-BR') === teamName.trim().toLocaleLowerCase('pt-BR'))?.managerName ?? null
+          : null;
         return {
           slug: item.slug,
           name: item.name,
@@ -102,10 +138,13 @@ const AdminSeasonHistory = () => {
           // Só registra como concluído quando o pódio da fonte estiver confirmado.
           status: notPlayedTournaments.includes(item.slug) ? 'not_played' : item.status === 'complete' ? 'complete' : 'pending',
           champion_name: champion?.teamName ?? null,
+          champion_manager_name: managerFor(champion?.teamName),
           champion_badge_url: champion?.badgeUrl ?? null,
           runner_up_name: runnerUp?.teamName ?? null,
+          runner_up_manager_name: managerFor(runnerUp?.teamName),
           runner_up_badge_url: runnerUp?.badgeUrl ?? null,
           third_place_name: third?.teamName ?? null,
+          third_place_manager_name: managerFor(third?.teamName),
           third_place_badge_url: third?.badgeUrl ?? null,
           final_score: { matches: item.finalMatches, podium: item.podium },
           source_snapshot: {
@@ -165,6 +204,7 @@ const AdminSeasonHistory = () => {
           standings: preview.standings.map(row => ({
             position: row.position,
             team_name: row.teamName,
+            manager_name: row.managerName,
             cartola_team_id: row.cartolaTeamId,
             badge_url: row.badgeUrl,
             total_points: row.totalPoints,
