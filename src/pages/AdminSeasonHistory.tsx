@@ -18,7 +18,7 @@ import {
   type TournamentSettingSnapshot,
 } from '@/lib/seasonHistoryPreview';
 
-const normalizeManagerLookup = (value: string) => value.trim().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/\\s+/g, ' ').toLocaleLowerCase('pt-BR');
+const normalizeManagerLookup = (value: string) => value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
 
 const AdminSeasonHistory = () => {
   const [season, setSeason] = useState('2026');
