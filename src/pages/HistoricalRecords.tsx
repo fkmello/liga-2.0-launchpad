@@ -164,7 +164,7 @@ const HistoricalRecords = () => {
             const sourceTeam = Array.isArray(sourceRows) ? sourceRows.find((row: any) => Array.isArray(row) && normalize(String(row[0] ?? '')) === normalize(teamName)) : null;
             const sourceCartolaId = Array.isArray(sourceTeam) && sourceTeam[1] != null ? String(sourceTeam[1]) : null;
             const confirmed2026 = year === 2026 ? TECHNICIAN_BY_2026_TEAM[normalize(teamName)] : undefined;
-            const technicianName = confirmed2026?.name ?? place.managerName ?? standing?.manager_name ?? null;
+            const technicianName = confirmed2026?.name ?? place.managerName ?? null;
             const technicianKey = confirmed2026?.key ?? (technicianName ? HISTORICAL_TECHNICIAN_KEYS[normalize(technicianName)]?.key ?? 'name:' + normalize(technicianName) : null);
             return {
               id: competition.id + ':' + place.position,
