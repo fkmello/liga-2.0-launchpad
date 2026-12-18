@@ -8,6 +8,7 @@ export type CacheSnapshot = {
 export type PreviewStanding = {
   position: number;
   teamName: string;
+  managerName: string | null;
   cartolaTeamId: string | null;
   badgeUrl: string | null;
   totalPoints: number | null;
@@ -348,6 +349,10 @@ export function buildSeasonHistoryPreview(
   tournamentSettings: TournamentSettingSnapshot[] = [],
 ): SeasonHistoryPreview {
   const byKey = new Map(snapshots.map(row => [row.cache_key, row]));
+  const seasonTournamentSources = TOURNAMENT_SOURCES.map(config => ({
+    ...config,
+    keys: config.keys.map(key => key.replace('/2026', `/${season}`)),
+  }));
   const ranking = byKey.get('ranking_liga:ANUAL');
   const rankingRows = Array.isArray(ranking?.data?.rankings) ? ranking.data.rankings : [];
   const externalIds = new Map<string, string>();
@@ -365,6 +370,7 @@ export function buildSeasonHistoryPreview(
     return {
     position: Number(row.position) || index + 1,
     teamName: String(row.teamName ?? '').trim(),
+    managerName: null,
     cartolaTeamId: MANUAL_CARTOLA_TEAM_IDS.get(normalizedTeamName) ?? (conflictingNames.has(normalizedTeamName) ? null : externalIds.get(normalizedTeamName) ?? null),
     badgeUrl: typeof row.badge === 'string' && row.badge ? row.badge : null,
     totalPoints: parseCartolaNumber(row.total),
@@ -388,12 +394,16 @@ export function buildSeasonHistoryPreview(
     rankingSource: ranking ? { cacheKey: ranking.cache_key, syncedAt: ranking.synced_at } : null,
     rankingSnapshot: ranking?.data ?? null,
     standings,
-    tournaments: TOURNAMENT_SOURCES.map(config => tournamentPreview(config, byKey, tournamentSettings.find(setting => setting.slug === config.slug))),
+    tournaments: seasonTournamentSources.map(config => tournamentPreview(config, byKey, tournamentSettings.find(setting => setting.slug === config.slug))),
     warnings,
   };
 }
 
-export const SEASON_HISTORY_CACHE_KEYS = [
-  'ranking_liga:ANUAL',
-  ...TOURNAMENT_SOURCES.flatMap(config => config.keys),
-] as const;
+export function getSeasonHistoryCacheKeys(season: number): string[] {
+  return [
+    'ranking_liga:ANUAL',
+    ...TOURNAMENT_SOURCES.flatMap(config => config.keys.map(key => key.replace('/2026', `/${season}`))),
+  ];
+}
+
+export const SEASON_HISTORY_CACHE_KEYS = getSeasonHistoryCacheKeys(2026);

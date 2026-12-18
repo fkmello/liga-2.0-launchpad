@@ -13,10 +13,12 @@ import { Archive, CalendarDays, Loader2, RefreshCw, Trophy, AlertTriangle, Datab
 import { toast } from 'sonner';
 import {
   buildSeasonHistoryPreview,
-  SEASON_HISTORY_CACHE_KEYS,
+  getSeasonHistoryCacheKeys,
   type SeasonHistoryPreview,
   type TournamentSettingSnapshot,
 } from '@/lib/seasonHistoryPreview';
+
+const normalizeManagerLookup = (value: string) => value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
 
 const AdminSeasonHistory = () => {
   const [season, setSeason] = useState('2026');
@@ -26,14 +28,16 @@ const AdminSeasonHistory = () => {
   const [notPlayedTournaments, setNotPlayedTournaments] = useState<string[]>([]);
   const [seasonFinalized, setSeasonFinalized] = useState(false);
   const [settingsVerified, setSettingsVerified] = useState(false);
+  const [managerAssignments, setManagerAssignments] = useState<Record<string, string>>({});
+  const [managerAssignmentsConfirmed, setManagerAssignmentsConfirmed] = useState(false);
   const unresolvedKnockouts = preview?.tournaments.filter(
     item => item.kind === 'knockout' && item.status !== 'complete' && !notPlayedTournaments.includes(item.slug),
   ) ?? [];
 
   const generatePreview = useCallback(async () => {
     const parsedSeason = Number(season);
-    if (!Number.isInteger(parsedSeason) || parsedSeason !== 2026) {
-      toast.error('Esta primeira etapa de coleta está preparada exclusivamente para a temporada 2026.');
+    if (!Number.isInteger(parsedSeason) || parsedSeason < 2026 || parsedSeason > 2200) {
+      toast.error('Informe uma temporada válida a partir de 2026.');
       return;
     }
 
@@ -42,14 +46,19 @@ const AdminSeasonHistory = () => {
     setNotPlayedTournaments([]);
     setSeasonFinalized(false);
     setSettingsVerified(false);
-    const [cacheResult, settingsResult] = await Promise.all([
+    setManagerAssignments({});
+    setManagerAssignmentsConfirmed(false);
+    const [cacheResult, settingsResult, teamOwnersResult] = await Promise.all([
       supabase
         .from('sheets_cache')
         .select('cache_key, type, synced_at, data')
-        .in('cache_key', [...SEASON_HISTORY_CACHE_KEYS]),
+        .in('cache_key', getSeasonHistoryCacheKeys(parsedSeason)),
       supabase
         .from('tournament_settings')
         .select('slug, enabled, finished'),
+      supabase
+        .from('user_teams')
+        .select('id_cartola, user_id'),
     ]);
 
     if (cacheResult.error) {
@@ -62,6 +71,42 @@ const AdminSeasonHistory = () => {
     const settings = (settingsResult.data ?? []) as TournamentSettingSnapshot[];
     const result = buildSeasonHistoryPreview(parsedSeason, (cacheResult.data ?? []) as any, settings);
     if (settingsResult.error) result.warnings.unshift('Não foi possível consultar as configurações dos torneios; a situação de habilitação/finalização precisa ser conferida manualmente.');
+    if (teamOwnersResult.error) {
+      result.warnings.unshift('Não foi possível consultar os responsáveis atuais das equipes; os técnicos não serão preenchidos automaticamente neste arquivamento.');
+    } else {
+      const ownerRows = (teamOwnersResult.data ?? []) as Array<{ id_cartola: string | null; user_id: string }>;
+      const usersByTeam = new Map<string, Set<string>>();
+      ownerRows.forEach(row => {
+        if (!row.id_cartola || !row.user_id) return;
+        const users = usersByTeam.get(row.id_cartola) ?? new Set<string>();
+        users.add(row.user_id);
+        usersByTeam.set(row.id_cartola, users);
+      });
+      const uniqueUserIds = [...new Set([...usersByTeam.values()].filter(users => users.size === 1).map(users => [...users][0]))];
+      const profileResult = uniqueUserIds.length
+        ? await supabase.from('profiles').select('user_id, cartoleiro_name').in('user_id', uniqueUserIds)
+        : { data: [], error: null };
+      if (profileResult.error) {
+        result.warnings.unshift('Não foi possível consultar os nomes dos técnicos; revise os responsáveis antes do arquivamento.');
+      } else {
+        const profileNames = new Map((profileResult.data ?? []).map((profile: any) => [profile.user_id, profile.cartoleiro_name]));
+        const managerByTeamId = new Map<string, string>();
+        usersByTeam.forEach((users, teamId) => {
+          if (users.size !== 1) return;
+          const managerName = profileNames.get([...users][0]);
+          if (typeof managerName === 'string' && managerName.trim()) managerByTeamId.set(teamId, managerName.trim());
+        });
+        result.standings = result.standings.map(row => ({
+          ...row, managerName: row.cartolaTeamId ? managerByTeamId.get(row.cartolaTeamId) ?? null : null,
+        }));
+      }
+    }
+    const managerSuggestions: Record<string, string> = {};
+    result.tournaments.forEach(tournament => tournament.podium.forEach(entry => {
+      const managerName = result.standings.find(row => normalizeManagerLookup(row.teamName) === normalizeManagerLookup(entry.teamName))?.managerName;
+      managerSuggestions[`${tournament.slug}:${entry.position}`] = managerName ?? '';
+    }));
+    setManagerAssignments(managerSuggestions);
     setPreview(result);
     setLoading(false);
     toast.success('Prévia gerada. Nenhum dado foi gravado ou arquivado.');
@@ -72,6 +117,10 @@ const AdminSeasonHistory = () => {
     if (!preview) return;
     if (!settingsVerified) {
       toast.error('Não foi possível verificar as configurações dos torneios. Atualize a prévia antes de arquivar.');
+      return;
+    }
+    if (!managerAssignmentsConfirmed) {
+      toast.error('Confira e confirme os técnicos responsáveis por cada pódio antes de arquivar.');
       return;
     }
     if (!seasonFinalized) {
@@ -92,6 +141,14 @@ const AdminSeasonHistory = () => {
         const champion = item.podium.find(entry => entry.position === 1);
         const runnerUp = item.podium.find(entry => entry.position === 2);
         const third = item.podium.find(entry => entry.position === 3);
+        const managerFor = (position: number, teamName: string | null | undefined) => {
+          if (!teamName) return null;
+          const assignmentKey = `${item.slug}:${position}`;
+          if (Object.prototype.hasOwnProperty.call(managerAssignments, assignmentKey)) {
+            return managerAssignments[assignmentKey].trim() || null;
+          }
+          return preview.standings.find(row => normalizeManagerLookup(row.teamName) === normalizeManagerLookup(teamName))?.managerName ?? null;
+        };
         return {
           slug: item.slug,
           name: item.name,
@@ -100,10 +157,13 @@ const AdminSeasonHistory = () => {
           // Só registra como concluído quando o pódio da fonte estiver confirmado.
           status: notPlayedTournaments.includes(item.slug) ? 'not_played' : item.status === 'complete' ? 'complete' : 'pending',
           champion_name: champion?.teamName ?? null,
+          champion_manager_name: managerFor(1, champion?.teamName),
           champion_badge_url: champion?.badgeUrl ?? null,
           runner_up_name: runnerUp?.teamName ?? null,
+          runner_up_manager_name: managerFor(2, runnerUp?.teamName),
           runner_up_badge_url: runnerUp?.badgeUrl ?? null,
           third_place_name: third?.teamName ?? null,
+          third_place_manager_name: managerFor(3, third?.teamName),
           third_place_badge_url: third?.badgeUrl ?? null,
           final_score: { matches: item.finalMatches, podium: item.podium },
           source_snapshot: {
@@ -155,6 +215,7 @@ const AdminSeasonHistory = () => {
           summary: {
             generatedAt: preview.generatedAt,
             seasonFinalized,
+            managerAssignmentsConfirmed,
             rankingSource: preview.rankingSource,
             rankingSnapshot: preview.rankingSnapshot,
             warnings: preview.warnings,
@@ -163,6 +224,7 @@ const AdminSeasonHistory = () => {
           standings: preview.standings.map(row => ({
             position: row.position,
             team_name: row.teamName,
+            manager_name: row.managerName,
             cartola_team_id: row.cartolaTeamId,
             badge_url: row.badgeUrl,
             total_points: row.totalPoints,
@@ -183,7 +245,7 @@ const AdminSeasonHistory = () => {
     } finally {
       setArchiving(false);
     }
-  }, [preview, unresolvedKnockouts.length, notPlayedTournaments, seasonFinalized, settingsVerified]);
+  }, [preview, unresolvedKnockouts.length, notPlayedTournaments, seasonFinalized, settingsVerified, managerAssignments, managerAssignmentsConfirmed]);
 
   const completeTournaments = preview?.tournaments.filter(item => item.kind === 'knockout' && item.status === 'complete').length ?? 0;
   const pendingTournaments = preview?.tournaments.filter(item => item.kind === 'knockout' && item.status === 'pending').length ?? 0;
@@ -310,6 +372,7 @@ const AdminSeasonHistory = () => {
                               <p className="text-xs text-muted-foreground">{entry.position}º lugar</p>
                               <p className="text-sm font-medium truncate">{entry.teamName}</p>
                               {entry.decidedManually && <p className="text-[11px] text-amber-600">Decisão manual</p>}
+                              <Input className="mt-2 h-8 text-xs" value={managerAssignments[`${tournament.slug}:${entry.position}`] ?? ''} onChange={event => { setManagerAssignments(current => ({ ...current, [`${tournament.slug}:${entry.position}`]: event.target.value })); setManagerAssignmentsConfirmed(false); }} placeholder="Técnico na conquista" aria-label={`Técnico do ${entry.position}º lugar em ${tournament.name}`} />
                             </div>
                           </div>
                         ))}
@@ -385,6 +448,16 @@ const AdminSeasonHistory = () => {
               <input
                 type="checkbox"
                 className="mt-1"
+                checked={managerAssignmentsConfirmed}
+                onChange={event => setManagerAssignmentsConfirmed(event.target.checked)}
+                disabled={archiving}
+              />
+              <span>Conferi os técnicos de cada pódio como responsáveis no momento da conquista. Os nomes sugeridos podem ser editados acima.</span>
+            </label>
+            <label className="flex items-start gap-3 rounded-md border p-3 text-sm">
+              <input
+                type="checkbox"
+                className="mt-1"
                 checked={seasonFinalized}
                 onChange={event => setSeasonFinalized(event.target.checked)}
                 disabled={archiving}
@@ -406,10 +479,10 @@ const AdminSeasonHistory = () => {
               <AlertDescription>
                 Revisão final: o arquivamento grava uma cópia imutável da classificação e dos snapshots disponíveis.
                 Os pódios de Série A/B/C são derivados da classificação oficial; torneios eliminatórios sem resultado decisivo ficam pendentes, a menos que você os marque como não disputados.
-                Nenhum perfil será associado automaticamente. A confirmação é permanente e protegida contra duplicidade.
+                O nome sugerido vem do cadastro atual e pode ser corrigido para refletir o técnico responsável na conquista. O arquivo registra o nome confirmado, sem vincular um perfil automaticamente. A confirmação é permanente e protegida contra duplicidade.
               </AlertDescription>
             </Alert>
-            <Button className="w-full" variant="destructive" onClick={() => void archivePreview()} disabled={archiving || loading || !settingsVerified || !seasonFinalized || preview.standings.length === 0 || unresolvedKnockouts.length > 0}>
+            <Button className="w-full" variant="destructive" onClick={() => void archivePreview()} disabled={archiving || loading || !settingsVerified || !seasonFinalized || !managerAssignmentsConfirmed || preview.standings.length === 0 || unresolvedKnockouts.length > 0}>
               {archiving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Archive className="mr-2 h-4 w-4" />}
               {archiving ? 'Arquivando temporada...' : 'Confirmar arquivamento permanente'}
             </Button>

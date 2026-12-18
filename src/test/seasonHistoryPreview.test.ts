@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { buildSeasonHistoryPreview, parseCartolaNumber, type CacheSnapshot } from '../lib/seasonHistoryPreview';
+import { buildSeasonHistoryPreview, getSeasonHistoryCacheKeys, parseCartolaNumber, type CacheSnapshot } from '../lib/seasonHistoryPreview';
 
 describe('season history preview collector', () => {
+  it('uses the requested season in year-specific cache keys', () => {
+    const keys = getSeasonHistoryCacheKeys(2028);
+    expect(keys).toContain('shadow/brasileirao_serie_a/2028');
+    expect(keys).toContain('shadow/libertadores/2028');
+    expect(keys).toContain('ranking_liga:ANUAL');
+    expect(keys).not.toContain('shadow/brasileirao_serie_a/2026');
+  });
+
   it('parses Cartola localized decimal values', () => {
     expect(parseCartolaNumber('2.943,09')).toBe(2943.09);
     expect(parseCartolaNumber('81,5')).toBe(81.5);
