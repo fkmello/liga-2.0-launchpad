@@ -128,7 +128,7 @@ const AdminSeasonHistory = () => {
         const runnerUp = item.podium.find(entry => entry.position === 2);
         const third = item.podium.find(entry => entry.position === 3);
         const managerFor = (teamName: string | null | undefined) => teamName
-          ? preview.standings.find(row => row.teamName.trim().toLocaleLowerCase('pt-BR') === teamName.trim().toLocaleLowerCase('pt-BR'))?.managerName ?? null
+          ? preview.standings.find(row => normalizeManagerLookup(row.teamName) === normalizeManagerLookup(teamName))?.managerName ?? null
           : null;
         return {
           slug: item.slug,
