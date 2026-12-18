@@ -127,13 +127,7 @@ const App = () => (
                   </ProtectedRoute>
                 }
               />
-              <Route
-                path="/history/records"
-                element={
-                  <ProtectedRoute>
-                    <RequireLeague>
-                      <Navigate to="/history" replace />
-              />
+              <Route path="/history/records" element={<Navigate to="/history" replace />} />
               <Route
                 path="/admin"
                 element={
