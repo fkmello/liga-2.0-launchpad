@@ -8,6 +8,7 @@ export type CacheSnapshot = {
 export type PreviewStanding = {
   position: number;
   teamName: string;
+  managerName: string | null;
   cartolaTeamId: string | null;
   badgeUrl: string | null;
   totalPoints: number | null;
@@ -365,6 +366,7 @@ export function buildSeasonHistoryPreview(
     return {
     position: Number(row.position) || index + 1,
     teamName: String(row.teamName ?? '').trim(),
+    managerName: null,
     cartolaTeamId: MANUAL_CARTOLA_TEAM_IDS.get(normalizedTeamName) ?? (conflictingNames.has(normalizedTeamName) ? null : externalIds.get(normalizedTeamName) ?? null),
     badgeUrl: typeof row.badge === 'string' && row.badge ? row.badge : null,
     totalPoints: parseCartolaNumber(row.total),
