@@ -49,7 +49,7 @@ const TECHNICIAN_BY_2026_TEAM: Record<string, { name: string; key: string }> = {
   'red label sfx': { name: 'Hyan Santos', key: 'hyan_santos' },
   'tampinha fc7': { name: 'Luiz Fhelipe Mariano', key: 'luiz_fhelipe_mariano' },
   'carne de sal prime': { name: 'Francisco da Silva', key: 'francisco_da_silva' },
-  'riverão b': { name: 'Elivelton Santana', key: 'elivelton_santana' },
+  'riverao b': { name: 'Elivelton Santana', key: 'elivelton_santana' },
   'jaca - champions': { name: 'Francisco Camello', key: 'francisco_camello' },
   'vs7 cclube': { name: 'Evandro Luis', key: 'evandro_luis' },
   'fontinha fc': { name: 'Mauro', key: 'mauro' },
