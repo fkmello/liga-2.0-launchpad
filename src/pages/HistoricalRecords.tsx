@@ -161,7 +161,6 @@ const HistoricalRecords = () => {
           ];
           return placements.filter(place => Boolean(place.teamName)).map(place => {
             const teamName = place.teamName as string;
-            const standing = standingByArchiveAndName.get(competition.archive_id + ':' + normalize(teamName));
             const sourceRows = competition.source_snapshot?.selected?.dados_externos?.rows ?? competition.source_snapshot?.selected?.externalRows ?? [];
             const sourceTeam = Array.isArray(sourceRows) ? sourceRows.find((row: any) => Array.isArray(row)
               ? normalize(String(row[0] ?? '')) === normalize(teamName)
