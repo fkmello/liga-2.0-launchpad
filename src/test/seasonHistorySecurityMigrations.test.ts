@@ -9,6 +9,10 @@ const archiveRpc = readFileSync(
   'supabase/migrations/20261101130000_archive_season_history_rpc.sql',
   'utf8',
 );
+const managerSnapshot = readFileSync(
+  'supabase/migrations/20261218190000_season_archive_competition_manager_names.sql',
+  'utf8',
+);
 
 describe('season history database security migrations', () => {
   const tables = [
@@ -45,6 +49,16 @@ describe('season history database security migrations', () => {
     expect(archiveRpc).toContain('REVOKE ALL ON FUNCTION public.archive_season_history(jsonb) FROM PUBLIC;');
     expect(archiveRpc).toContain('REVOKE ALL ON FUNCTION public.archive_season_history(jsonb) FROM anon;');
     expect(archiveRpc).toContain('GRANT EXECUTE ON FUNCTION public.archive_season_history(jsonb) TO authenticated;');
+  });
+
+  it('stores the manager identity for each archived podium position', () => {
+    for (const column of ['champion_manager_name', 'runner_up_manager_name', 'third_place_manager_name']) {
+      expect(managerSnapshot).toContain(column);
+    }
+    expect(managerSnapshot).toContain("NULLIF(trim(v_row->>'champion_manager_name'), '')");
+    expect(managerSnapshot).toContain("NULLIF(trim(v_row->>'runner_up_manager_name'), '')");
+    expect(managerSnapshot).toContain("NULLIF(trim(v_row->>'third_place_manager_name'), '')");
+    expect(managerSnapshot).toContain('GRANT EXECUTE ON FUNCTION public.archive_season_history(jsonb) TO authenticated;');
   });
 
   it('accepts only a real JSON boolean true for the season-finalized confirmation', () => {
