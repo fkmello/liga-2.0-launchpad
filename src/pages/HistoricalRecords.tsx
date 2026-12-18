@@ -33,7 +33,7 @@ type ArchiveCompetition = {
   champion_manager_name?: string | null; runner_up_manager_name?: string | null; third_place_manager_name?: string | null;
   source_snapshot: Record<string, any> | null;
 };
-type ArchiveStanding = { archive_id: string; season: number; position: number; team_name: string; cartola_team_id: string | null; manager_name: string | null; badge_url: string | null; total_points: number };
+type ArchiveStanding = { archive_id: string; season: number; position: number; team_name: string; cartola_team_id: string | null; badge_url: string | null; total_points: number };
 
 const normalize = (value: string) => value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
 
@@ -131,7 +131,7 @@ const HistoricalRecords = () => {
             .select('id, archive_id, tournament_slug, tournament_name, status, champion_name, champion_badge_url, runner_up_name, runner_up_badge_url, third_place_name, third_place_badge_url, champion_manager_name, runner_up_manager_name, third_place_manager_name, source_snapshot')
             .in('archive_id', archiveIds),
           (supabase as any).from('season_archive_standings')
-            .select('archive_id, position, team_name, cartola_team_id, manager_name, badge_url, total_points').in('archive_id', archiveIds),
+            .select('archive_id, position, team_name, cartola_team_id, badge_url, total_points').in('archive_id', archiveIds),
         ]);
         if (!active) return;
         if (competitionResult.error || standingResult.error) {
@@ -272,7 +272,7 @@ const HistoricalRecords = () => {
                 </div>)}</CardContent>
               </Card>)}
               {selectedArchiveCompetitions.filter(item => item.status !== 'complete').map(item => <Card key={item.id}><CardHeader className="pb-2"><div className="flex items-center justify-between gap-2"><CardTitle className="text-base">{item.tournament_name}</CardTitle><Badge variant="secondary">{item.status === 'not_played' ? 'Não disputado' : 'Pendente'}</Badge></div></CardHeader><CardContent className="text-sm text-muted-foreground">{item.status === 'not_played' ? 'Esta edição não foi disputada nesta temporada.' : 'Resultado ainda não confirmado no arquivo da temporada.'}</CardContent></Card>)}
-              {selectedStandings.length > 0 && <Card><CardHeader className="pb-3"><CardTitle className="text-base">Classificação final — {season}</CardTitle></CardHeader><CardContent className="space-y-2">{selectedStandings.map(row => <div key={row.archive_id + ':' + row.position} className="flex items-center gap-3 rounded-lg border p-2"><span className="w-7 text-center font-bold text-muted-foreground">{row.position}º</span>{row.badge_url ? <img src={row.badge_url} alt="" className="h-8 w-8 object-contain" loading="lazy" /> : <div className="h-8 w-8 rounded-full bg-muted" />}<div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{row.team_name}</p>{row.manager_name && <p className="truncate text-xs text-muted-foreground">{row.manager_name}</p>}</div><span className="text-sm font-semibold tabular-nums">{formatPoints(row.total_points)}</span></div>)}</CardContent></Card>}
+              {selectedStandings.length > 0 && <Card><CardHeader className="pb-3"><CardTitle className="text-base">Classificação final — {season}</CardTitle></CardHeader><CardContent className="space-y-2">{selectedStandings.map(row => <div key={row.archive_id + ':' + row.position} className="flex items-center gap-3 rounded-lg border p-2"><span className="w-7 text-center font-bold text-muted-foreground">{row.position}º</span>{row.badge_url ? <img src={row.badge_url} alt="" className="h-8 w-8 object-contain" loading="lazy" /> : <div className="h-8 w-8 rounded-full bg-muted" />}<div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{row.team_name}</p></div><span className="text-sm font-semibold tabular-nums">{formatPoints(row.total_points)}</span></div>)}</CardContent></Card>}
             </TabsContent>
             <TabsContent value="technicians" className="space-y-3">
               <div className="relative"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={search} onChange={event => { setSearch(event.target.value); setSelectedTechnician(''); }} placeholder="Buscar qualquer técnico histórico..." className="pl-9" /></div>
