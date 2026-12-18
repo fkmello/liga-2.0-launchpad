@@ -58,6 +58,7 @@ describe('season history database security migrations', () => {
     expect(managerSnapshot).toContain("NULLIF(trim(v_row->>'champion_manager_name'), '')");
     expect(managerSnapshot).toContain("NULLIF(trim(v_row->>'runner_up_manager_name'), '')");
     expect(managerSnapshot).toContain("NULLIF(trim(v_row->>'third_place_manager_name'), '')");
+    expect(managerSnapshot).toContain("(p_payload->'summary'->'managerAssignmentsConfirmed') IS DISTINCT FROM 'true'::jsonb");
     expect(managerSnapshot).toContain('GRANT EXECUTE ON FUNCTION public.archive_season_history(jsonb) TO authenticated;');
   });
 
