@@ -57,28 +57,28 @@ const TECHNICIAN_BY_2026_TEAM: Record<string, { name: string; key: string }> = {
   'porcoopressor26': { name: 'Xandao', key: 'xandao' },
 };
 
-const HISTORICAL_TECHNICIAN_KEYS: Record<string, { key: string; name: string }> = {
-  'henrique lunz': { key: 'henrique_lunz', name: 'Henrique Lunz' },
-  'juninho manga rosa': { key: 'juninho_manga_rosa', name: 'Juninho Manga Rosa' },
-  'leonardo misse': { key: 'leonardo_misse', name: 'Leonardo Misse' },
-  'patricio': { key: 'patricio', name: 'Patricio' },
-  'mauro': { key: 'mauro', name: 'Mauro' },
-  'cezar augusto': { key: 'cezar_augusto', name: 'Cézar Augusto' },
-  'jordan lopes': { key: 'jordan_lopes', name: 'Jordan Lopes' },
-  'dayvson soares': { key: 'dayvson_soares', name: 'Dayvson Soares' },
-  'francisco camello': { key: 'francisco_camello', name: 'Francisco Camello' },
-  'marcao pereira': { key: 'marcao_pereira', name: 'Marcão Pereira' },
-  'xandao': { key: 'xandao', name: 'Xandao' },
-  'lucival': { key: 'lucival', name: 'Lucival' },
-  'hyan santos': { key: 'hyan_santos', name: 'Hyan Santos' },
-  'elivelton santana': { key: 'elivelton_santana', name: 'Elivelton Santana' },
-  'joao kennedy': { key: 'joao_kennedy', name: 'João Kennedy' },
-  'jailson silva': { key: 'jailson_silva', name: 'Jailson Silva' },
-  'eduardo seffrim': { key: 'eduardo_seffrim', name: 'Eduardo Seffrim' },
-  'andre lesa': { key: 'andre_lesa', name: 'André Lesa' },
-  'luiz fhelipe mariano': { key: 'luiz_fhelipe_mariano', name: 'Luiz Fhelipe Mariano' },
-  'evandro luis': { key: 'evandro_luis', name: 'Evandro Luis' },
-  'francisco da silva': { key: 'francisco_da_silva', name: 'Francisco da Silva' },
+const HISTORICAL_TECHNICIAN_KEYS: Record<string, { key: string; name: string; currentTeams?: string[] }> = {
+  'henrique lunz': { key: 'henrique_lunz', name: 'Henrique Lunz', currentTeams: ['Tatu Frito'] },
+  'juninho manga rosa': { key: 'juninho_manga_rosa', name: 'Juninho Manga Rosa', currentTeams: ['J3D 03/22'] },
+  'leonardo misse': { key: 'leonardo_misse', name: 'Leonardo Misse', currentTeams: ['SAF Milionários FC'] },
+  'patricio': { key: 'patricio', name: 'Patricio', currentTeams: ['Furion 77 FC'] },
+  'mauro': { key: 'mauro', name: 'Mauro', currentTeams: ['FONTINHA FC'] },
+  'cezar augusto': { key: 'cezar_augusto', name: 'Cézar Augusto', currentTeams: ['CB Kvra FC'] },
+  'jordan lopes': { key: 'jordan_lopes', name: 'Jordan Lopes', currentTeams: ['Exterminador de Patos 40'] },
+  'dayvson soares': { key: 'dayvson_soares', name: 'Dayvson Soares', currentTeams: ['Ousadia Sport C.', 'E.C. Águia Negra RB'] },
+  'francisco camello': { key: 'francisco_camello', name: 'Francisco Camello', currentTeams: ['SC JACARANDAS', 'Jaca - Champions'] },
+  'marcao pereira': { key: 'marcao_pereira', name: 'Marcão Pereira', currentTeams: ['SAF CHOPP PIZZA'] },
+  'xandao': { key: 'xandao', name: 'Xandao', currentTeams: ['PORCOOPRESSOR26'] },
+  'lucival': { key: 'lucival', name: 'Lucival', currentTeams: ['Luciluci FC', 'ferre-ira fc'] },
+  'hyan santos': { key: 'hyan_santos', name: 'Hyan Santos', currentTeams: ['Red Label FC 77', 'Red Label SFX'] },
+  'elivelton santana': { key: 'elivelton_santana', name: 'Elivelton Santana', currentTeams: ['Riverao FC', 'Riverão B'] },
+  'joao kennedy': { key: 'joao_kennedy', name: 'João Kennedy', currentTeams: ['JkTrimundial'] },
+  'jailson silva': { key: 'jailson_silva', name: 'Jailson Silva', currentTeams: ['Negocorrea10'] },
+  'eduardo seffrim': { key: 'eduardo_seffrim', name: 'Eduardo Seffrim', currentTeams: ['SEFFRIN F.C', 'Seffrin F.C'] },
+  'andre lesa': { key: 'andre_lesa', name: 'André Lesa', currentTeams: ['Animus Necandi S/A'] },
+  'luiz fhelipe mariano': { key: 'luiz_fhelipe_mariano', name: 'Luiz Fhelipe Mariano', currentTeams: ['Tampinha FC7'] },
+  'evandro luis': { key: 'evandro_luis', name: 'Evandro Luis', currentTeams: ['Vandin Leicester FC', 'VS7 CCLUBE'] },
+  'francisco da silva': { key: 'francisco_da_silva', name: 'Francisco da Silva', currentTeams: ['Carne de Sal prime'] },
 };
 
 const HistoricalRecords = () => {
@@ -215,7 +215,8 @@ const HistoricalRecords = () => {
     });
     return [...groups.entries()].map(([key, records]) => {
       const name = records.find(row => row.technician_name)?.technician_name ?? 'Técnico';
-      const teamNames = [...new Set(records.map(row => row.team_name))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      const confirmed = HISTORICAL_TECHNICIAN_KEYS[normalize(name)];
+      const teamNames = [...new Set([...records.map(row => row.team_name), ...(confirmed?.currentTeams ?? [])])].sort((a, b) => a.localeCompare(b, 'pt-BR'));
       return {
         key, name, records, teamNames,
         titles: records.filter(row => row.position === 1).length,
