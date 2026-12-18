@@ -372,7 +372,7 @@ const AdminSeasonHistory = () => {
                               <p className="text-xs text-muted-foreground">{entry.position}º lugar</p>
                               <p className="text-sm font-medium truncate">{entry.teamName}</p>
                               {entry.decidedManually && <p className="text-[11px] text-amber-600">Decisão manual</p>}
-                              <Input className="mt-2 h-8 text-xs" value={managerAssignments[`${tournament.slug}:${entry.position}`] ?? ''} onChange={event => setManagerAssignments(current => ({ ...current, [`${tournament.slug}:${entry.position}`]: event.target.value }))} placeholder="Técnico na conquista" aria-label={`Técnico do ${entry.position}º lugar em ${tournament.name}`} />
+                              <Input className="mt-2 h-8 text-xs" value={managerAssignments[`${tournament.slug}:${entry.position}`] ?? ''} onChange={event => { setManagerAssignments(current => ({ ...current, [`${tournament.slug}:${entry.position}`]: event.target.value })); setManagerAssignmentsConfirmed(false); }} placeholder="Técnico na conquista" aria-label={`Técnico do ${entry.position}º lugar em ${tournament.name}`} />
                             </div>
                           </div>
                         ))}
