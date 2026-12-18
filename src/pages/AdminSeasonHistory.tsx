@@ -13,7 +13,7 @@ import { Archive, CalendarDays, Loader2, RefreshCw, Trophy, AlertTriangle, Datab
 import { toast } from 'sonner';
 import {
   buildSeasonHistoryPreview,
-  SEASON_HISTORY_CACHE_KEYS,
+  getSeasonHistoryCacheKeys,
   type SeasonHistoryPreview,
   type TournamentSettingSnapshot,
 } from '@/lib/seasonHistoryPreview';
@@ -34,8 +34,8 @@ const AdminSeasonHistory = () => {
 
   const generatePreview = useCallback(async () => {
     const parsedSeason = Number(season);
-    if (!Number.isInteger(parsedSeason) || parsedSeason !== 2026) {
-      toast.error('Esta primeira etapa de coleta está preparada exclusivamente para a temporada 2026.');
+    if (!Number.isInteger(parsedSeason) || parsedSeason < 2026 || parsedSeason > 2200) {
+      toast.error('Informe uma temporada válida a partir de 2026.');
       return;
     }
 
@@ -48,7 +48,7 @@ const AdminSeasonHistory = () => {
       supabase
         .from('sheets_cache')
         .select('cache_key, type, synced_at, data')
-        .in('cache_key', [...SEASON_HISTORY_CACHE_KEYS]),
+        .in('cache_key', getSeasonHistoryCacheKeys(parsedSeason)),
       supabase
         .from('tournament_settings')
         .select('slug, enabled, finished'),
