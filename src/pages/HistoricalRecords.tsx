@@ -19,18 +19,21 @@ type Entry = {
   technician_name: string | null;
   technician_identity_key: string | null;
   team_name: string;
+  badge_url?: string | null;
   cartola_team_id: string | null;
   team_key: string;
 };
 
 type Archive = { id: string; season: number };
 type ArchiveCompetition = {
-  id: string; archive_id: string; tournament_slug: string; tournament_name: string; status: string;
-  champion_name: string | null; runner_up_name: string | null; third_place_name: string | null;
+  id: string; archive_id: string; season: number; tournament_slug: string; tournament_name: string; status: string;
+  champion_name: string | null; champion_badge_url: string | null;
+  runner_up_name: string | null; runner_up_badge_url: string | null;
+  third_place_name: string | null; third_place_badge_url: string | null;
   champion_manager_name?: string | null; runner_up_manager_name?: string | null; third_place_manager_name?: string | null;
   source_snapshot: Record<string, any> | null;
 };
-type ArchiveStanding = { archive_id: string; team_name: string; cartola_team_id: string | null; manager_name: string | null };
+type ArchiveStanding = { archive_id: string; season: number; position: number; team_name: string; cartola_team_id: string | null; manager_name: string | null; badge_url: string | null; total_points: number };
 
 const normalize = (value: string) => value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
 
@@ -80,6 +83,8 @@ const HISTORICAL_TECHNICIAN_KEYS: Record<string, { key: string; name: string }> 
 
 const HistoricalRecords = () => {
   const [entries, setEntries] = useState<Entry[]>([]);
+  const [archivedCompetitions, setArchivedCompetitions] = useState<ArchiveCompetition[]>([]);
+  const [archivedStandings, setArchivedStandings] = useState<ArchiveStanding[]>([]);
   const [season, setSeason] = useState('');
   const [search, setSearch] = useState('');
   const [selectedTechnician, setSelectedTechnician] = useState('');
@@ -123,19 +128,23 @@ const HistoricalRecords = () => {
         const archiveIds = archives.map(row => row.id);
         const [competitionResult, standingResult] = await Promise.all([
           (supabase as any).from('season_archive_competitions')
-            .select('id, archive_id, tournament_slug, tournament_name, status, champion_name, runner_up_name, third_place_name, champion_manager_name, runner_up_manager_name, third_place_manager_name, source_snapshot')
-            .in('archive_id', archiveIds).eq('status', 'complete'),
+            .select('id, archive_id, tournament_slug, tournament_name, status, champion_name, champion_badge_url, runner_up_name, runner_up_badge_url, third_place_name, third_place_badge_url, champion_manager_name, runner_up_manager_name, third_place_manager_name, source_snapshot')
+            .in('archive_id', archiveIds),
           (supabase as any).from('season_archive_standings')
-            .select('archive_id, team_name, cartola_team_id, manager_name').in('archive_id', archiveIds),
+            .select('archive_id, position, team_name, cartola_team_id, manager_name, badge_url, total_points').in('archive_id', archiveIds),
         ]);
         if (!active) return;
         if (competitionResult.error || standingResult.error) {
           setError('Não foi possível carregar os pódios das temporadas arquivadas.');
           setEntries([]);
+          setArchivedCompetitions([]);
+          setArchivedStandings([]);
           setLoading(false);
           return;
         }
         const yearByArchive = new Map(archives.map(row => [row.id, row.season]));
+        setArchivedCompetitions(((competitionResult.data ?? []) as Omit<ArchiveCompetition, 'season'>[]).map(row => ({ ...row, season: yearByArchive.get(row.archive_id) ?? 0 })));
+        setArchivedStandings(((standingResult.data ?? []) as Omit<ArchiveStanding, 'season'>[]).map(row => ({ ...row, season: yearByArchive.get(row.archive_id) ?? 0 })));
         const standingByArchiveAndName = new Map<string, ArchiveStanding>();
         for (const row of (standingResult.data ?? []) as ArchiveStanding[]) {
           standingByArchiveAndName.set(row.archive_id + ':' + normalize(row.team_name), row);
@@ -144,9 +153,9 @@ const HistoricalRecords = () => {
           const year = yearByArchive.get(competition.archive_id);
           if (!year) return [];
           const placements = [
-            { position: 1, teamName: competition.champion_name, managerName: competition.champion_manager_name },
-            { position: 2, teamName: competition.runner_up_name, managerName: competition.runner_up_manager_name },
-            { position: 3, teamName: competition.third_place_name, managerName: competition.third_place_manager_name },
+            { position: 1, teamName: competition.champion_name, badgeUrl: competition.champion_badge_url, managerName: competition.champion_manager_name },
+            { position: 2, teamName: competition.runner_up_name, badgeUrl: competition.runner_up_badge_url, managerName: competition.runner_up_manager_name },
+            { position: 3, teamName: competition.third_place_name, badgeUrl: competition.third_place_badge_url, managerName: competition.third_place_manager_name },
           ];
           return placements.filter(place => Boolean(place.teamName)).map(place => {
             const teamName = place.teamName as string;
@@ -164,6 +173,7 @@ const HistoricalRecords = () => {
               technician_name: technicianName,
               technician_identity_key: technicianKey,
               team_name: teamName,
+              badge_url: place.badgeUrl ?? null,
               cartola_team_id: standing?.cartola_team_id ?? null,
               team_key: standing?.cartola_team_id ? 'cartola:' + standing.cartola_team_id : 'name:' + normalize(teamName),
             };
@@ -171,6 +181,7 @@ const HistoricalRecords = () => {
         });
       }
       if (!active) return;
+      if (!archives.length) { setArchivedCompetitions([]); setArchivedStandings([]); }
       const combined = [...historical, ...archivedEntries];
       setEntries(combined);
       const availableSeasons = [...new Set(combined.map(row => row.season))].sort((a, b) => b - a);
@@ -227,6 +238,9 @@ const HistoricalRecords = () => {
   const currentTeam = teams.find(row => row.key === selectedTeam);
   const filteredTechnicians = technicians.filter(row => row.name.toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR')));
   const filteredTeams = teams.filter(row => row.name.toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR')) || (row.cartolaId ?? '').includes(search));
+  const selectedArchiveCompetitions = archivedCompetitions.filter(row => row.season === Number(season));
+  const selectedStandings = archivedStandings.filter(row => row.season === Number(season)).sort((a, b) => a.position - b.position);
+  const formatPoints = (value: number) => Number(value).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const competitionLabel = (row: Entry) => row.tournament_name + (row.edition_number > 1 ? ' · Edição ' + row.edition_number : '');
   const placeLabel = (position: number) => position === 1 ? 'Campeão' : position === 2 ? 'Vice-campeão' : '3º lugar';
 
@@ -249,11 +263,13 @@ const HistoricalRecords = () => {
               {competitions.map(group => <Card key={group[0].tournament_slug + ':' + group[0].edition_number}>
                 <CardHeader className="pb-2"><CardTitle className="text-base">{competitionLabel(group[0])}</CardTitle></CardHeader>
                 <CardContent className="space-y-3">{group.slice().sort((a, b) => a.position - b.position).map(row => <div key={row.id} className="flex items-center gap-3">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-bold">{row.position}º</div>
+                  {row.badge_url ? <img src={row.badge_url} alt="" className="h-9 w-9 shrink-0 object-contain" loading="lazy" /> : <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-bold">{row.position}º</div>}
                   <div className="min-w-0 flex-1"><p className="text-sm font-semibold">{row.team_name}</p><p className="text-xs text-muted-foreground">{placeLabel(row.position)} · {row.technician_name ?? 'Técnico não identificado'}</p></div>
                   {row.position === 1 && <Award className="h-5 w-5 text-primary" />}
                 </div>)}</CardContent>
               </Card>)}
+              {selectedArchiveCompetitions.filter(item => item.status !== 'complete').map(item => <Card key={item.id}><CardHeader className="pb-2"><div className="flex items-center justify-between gap-2"><CardTitle className="text-base">{item.tournament_name}</CardTitle><Badge variant="secondary">{item.status === 'not_played' ? 'Não disputado' : 'Pendente'}</Badge></div></CardHeader><CardContent className="text-sm text-muted-foreground">{item.status === 'not_played' ? 'Esta edição não foi disputada nesta temporada.' : 'Resultado ainda não confirmado no arquivo da temporada.'}</CardContent></Card>)}
+              {selectedStandings.length > 0 && <Card><CardHeader className="pb-3"><CardTitle className="text-base">Classificação final — {season}</CardTitle></CardHeader><CardContent className="space-y-2">{selectedStandings.map(row => <div key={row.archive_id + ':' + row.position} className="flex items-center gap-3 rounded-lg border p-2"><span className="w-7 text-center font-bold text-muted-foreground">{row.position}º</span>{row.badge_url ? <img src={row.badge_url} alt="" className="h-8 w-8 object-contain" loading="lazy" /> : <div className="h-8 w-8 rounded-full bg-muted" />}<div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{row.team_name}</p>{row.manager_name && <p className="truncate text-xs text-muted-foreground">{row.manager_name}</p>}</div><span className="text-sm font-semibold tabular-nums">{formatPoints(row.total_points)}</span></div>)}</CardContent></Card>}
             </TabsContent>
             <TabsContent value="technicians" className="space-y-3">
               <div className="relative"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={search} onChange={event => { setSearch(event.target.value); setSelectedTechnician(''); }} placeholder="Buscar qualquer técnico histórico..." className="pl-9" /></div>
