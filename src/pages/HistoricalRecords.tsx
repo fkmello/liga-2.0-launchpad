@@ -151,7 +151,7 @@ const HistoricalRecords = () => {
         }
         archivedEntries = ((competitionResult.data ?? []) as ArchiveCompetition[]).flatMap(competition => {
           const year = yearByArchive.get(competition.archive_id);
-          if (!year) return [];
+          if (!year || competition.status !== 'complete') return [];
           const placements = [
             { position: 1, teamName: competition.champion_name, badgeUrl: competition.champion_badge_url, managerName: competition.champion_manager_name },
             { position: 2, teamName: competition.runner_up_name, badgeUrl: competition.runner_up_badge_url, managerName: competition.runner_up_manager_name },
@@ -160,6 +160,9 @@ const HistoricalRecords = () => {
           return placements.filter(place => Boolean(place.teamName)).map(place => {
             const teamName = place.teamName as string;
             const standing = standingByArchiveAndName.get(competition.archive_id + ':' + normalize(teamName));
+            const sourceRows = competition.source_snapshot?.selected?.dados_externos?.rows ?? competition.source_snapshot?.selected?.externalRows ?? [];
+            const sourceTeam = Array.isArray(sourceRows) ? sourceRows.find((row: any) => Array.isArray(row) && normalize(String(row[0] ?? '')) === normalize(teamName)) : null;
+            const sourceCartolaId = Array.isArray(sourceTeam) && sourceTeam[1] != null ? String(sourceTeam[1]) : null;
             const confirmed2026 = year === 2026 ? TECHNICIAN_BY_2026_TEAM[normalize(teamName)] : undefined;
             const technicianName = confirmed2026?.name ?? place.managerName ?? standing?.manager_name ?? null;
             const technicianKey = confirmed2026?.key ?? (technicianName ? HISTORICAL_TECHNICIAN_KEYS[normalize(technicianName)]?.key ?? 'name:' + normalize(technicianName) : null);
@@ -174,8 +177,8 @@ const HistoricalRecords = () => {
               technician_identity_key: technicianKey,
               team_name: teamName,
               badge_url: place.badgeUrl ?? null,
-              cartola_team_id: standing?.cartola_team_id ?? null,
-              team_key: standing?.cartola_team_id ? 'cartola:' + standing.cartola_team_id : 'name:' + normalize(teamName),
+              cartola_team_id: standing?.cartola_team_id ?? sourceCartolaId,
+              team_key: standing?.cartola_team_id || sourceCartolaId ? 'cartola:' + (standing?.cartola_team_id ?? sourceCartolaId) : 'name:' + normalize(teamName),
             };
           });
         });
