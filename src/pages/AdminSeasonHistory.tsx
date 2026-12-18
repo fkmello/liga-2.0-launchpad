@@ -119,6 +119,10 @@ const AdminSeasonHistory = () => {
       toast.error('Não foi possível verificar as configurações dos torneios. Atualize a prévia antes de arquivar.');
       return;
     }
+    if (!managerAssignmentsConfirmed) {
+      toast.error('Confira e confirme os técnicos responsáveis por cada pódio antes de arquivar.');
+      return;
+    }
     if (!seasonFinalized) {
       toast.error('Confirme que a temporada foi oficialmente encerrada antes de arquivar.');
       return;
@@ -211,6 +215,7 @@ const AdminSeasonHistory = () => {
           summary: {
             generatedAt: preview.generatedAt,
             seasonFinalized,
+            managerAssignmentsConfirmed,
             rankingSource: preview.rankingSource,
             rankingSnapshot: preview.rankingSnapshot,
             warnings: preview.warnings,
@@ -240,7 +245,7 @@ const AdminSeasonHistory = () => {
     } finally {
       setArchiving(false);
     }
-  }, [preview, unresolvedKnockouts.length, notPlayedTournaments, seasonFinalized, settingsVerified, managerAssignments]);
+  }, [preview, unresolvedKnockouts.length, notPlayedTournaments, seasonFinalized, settingsVerified, managerAssignments, managerAssignmentsConfirmed]);
 
   const completeTournaments = preview?.tournaments.filter(item => item.kind === 'knockout' && item.status === 'complete').length ?? 0;
   const pendingTournaments = preview?.tournaments.filter(item => item.kind === 'knockout' && item.status === 'pending').length ?? 0;
@@ -474,7 +479,7 @@ const AdminSeasonHistory = () => {
               <AlertDescription>
                 Revisão final: o arquivamento grava uma cópia imutável da classificação e dos snapshots disponíveis.
                 Os pódios de Série A/B/C são derivados da classificação oficial; torneios eliminatórios sem resultado decisivo ficam pendentes, a menos que você os marque como não disputados.
-                Nenhum perfil será associado automaticamente. A confirmação é permanente e protegida contra duplicidade.
+                O nome sugerido vem do cadastro atual e pode ser corrigido para refletir o técnico responsável na conquista. O arquivo registra o nome confirmado, sem vincular um perfil automaticamente. A confirmação é permanente e protegida contra duplicidade.
               </AlertDescription>
             </Alert>
             <Button className="w-full" variant="destructive" onClick={() => void archivePreview()} disabled={archiving || loading || !settingsVerified || !seasonFinalized || !managerAssignmentsConfirmed || preview.standings.length === 0 || unresolvedKnockouts.length > 0}>
