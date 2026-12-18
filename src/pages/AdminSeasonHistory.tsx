@@ -18,6 +18,8 @@ import {
   type TournamentSettingSnapshot,
 } from '@/lib/seasonHistoryPreview';
 
+const normalizeManagerLookup = (value: string) => value.trim().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/\\s+/g, ' ').toLocaleLowerCase('pt-BR');
+
 const AdminSeasonHistory = () => {
   const [season, setSeason] = useState('2026');
   const [preview, setPreview] = useState<SeasonHistoryPreview | null>(null);
@@ -42,7 +44,7 @@ const AdminSeasonHistory = () => {
     setNotPlayedTournaments([]);
     setSeasonFinalized(false);
     setSettingsVerified(false);
-    const [cacheResult, settingsResult] = await Promise.all([
+    const [cacheResult, settingsResult, teamOwnersResult] = await Promise.all([
       supabase
         .from('sheets_cache')
         .select('cache_key, type, synced_at, data')
