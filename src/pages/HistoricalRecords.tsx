@@ -33,7 +33,7 @@ type ArchiveCompetition = {
   champion_manager_name?: string | null; runner_up_manager_name?: string | null; third_place_manager_name?: string | null;
   source_snapshot: Record<string, any> | null;
 };
-type ArchiveStanding = { archive_id: string; season: number; position: number; team_name: string; cartola_team_id: string | null; badge_url: string | null; total_points: number };
+type ArchiveStanding = { archive_id: string; season: number; position: number; team_name: string; cartola_team_id: string | null; manager_name: string | null; badge_url: string | null; total_points: number };
 
 const normalize = (value: string) => value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
 
@@ -47,10 +47,7 @@ const TECHNICIAN_BY_2026_TEAM: Record<string, { name: string; key: string }> = {
   'exterminador de patos 40': { name: 'Jordan Lopes', key: 'jordan_lopes' },
   'ferre-ira fc': { name: 'Lucival', key: 'lucival' },
   'red label sfx': { name: 'Hyan Santos', key: 'hyan_santos' },
-  'riverao b': { name: 'Elivelton Santana', key: 'elivelton_santana' },
-  'jaca - champions': { name: 'Francisco Camello', key: 'francisco_camello' },
   'tampinha fc7': { name: 'Luiz Fhelipe Mariano', key: 'luiz_fhelipe_mariano' },
-  'vs7 cclube': { name: 'Evandro Luis', key: 'evandro_luis' },
   'carne de sal prime': { name: 'Francisco da Silva', key: 'francisco_da_silva' },
   'fontinha fc': { name: 'Mauro', key: 'mauro' },
   'tatu frito': { name: 'Henrique Lunz', key: 'henrique_lunz' },
@@ -69,6 +66,9 @@ const HISTORICAL_TECHNICIAN_KEYS: Record<string, { key: string; name: string; cu
   'francisco camello': { key: 'francisco_camello', name: 'Francisco Camello', currentTeams: ['SC JACARANDAS', 'Jaca - Champions'] },
   'marcao pereira': { key: 'marcao_pereira', name: 'Marcão Pereira', currentTeams: ['SAF CHOPP PIZZA'] },
   'xandao': { key: 'xandao', name: 'Xandao', currentTeams: ['PORCOOPRESSOR26'] },
+  'alexandre (xandao)': { key: 'xandao', name: 'Xandao', currentTeams: ['PORCOOPRESSOR26'] },
+  'patricio b fiorim': { key: 'patricio', name: 'Patricio', currentTeams: ['Furion 77 FC'] },
+  'lucival': { key: 'lucival', name: 'Lucival', currentTeams: ['Luciluci FC', 'ferre-ira fc'] },
   'lucival': { key: 'lucival', name: 'Lucival', currentTeams: ['Luciluci FC', 'ferre-ira fc'] },
   'hyan santos': { key: 'hyan_santos', name: 'Hyan Santos', currentTeams: ['Red Label FC 77', 'Red Label SFX'] },
   'elivelton santana': { key: 'elivelton_santana', name: 'Elivelton Santana', currentTeams: ['Riverao FC', 'Riverão B'] },
@@ -131,7 +131,7 @@ const HistoricalRecords = () => {
             .select('id, archive_id, tournament_slug, tournament_name, status, champion_name, champion_badge_url, runner_up_name, runner_up_badge_url, third_place_name, third_place_badge_url, champion_manager_name, runner_up_manager_name, third_place_manager_name, source_snapshot')
             .in('archive_id', archiveIds),
           (supabase as any).from('season_archive_standings')
-            .select('archive_id, position, team_name, cartola_team_id, badge_url, total_points').in('archive_id', archiveIds),
+            .select('archive_id, position, team_name, cartola_team_id, manager_name, badge_url, total_points').in('archive_id', archiveIds),
         ]);
         if (!active) return;
         if (competitionResult.error || standingResult.error) {
@@ -146,8 +146,10 @@ const HistoricalRecords = () => {
         setArchivedCompetitions(((competitionResult.data ?? []) as Omit<ArchiveCompetition, 'season'>[]).map(row => ({ ...row, season: yearByArchive.get(row.archive_id) ?? 0 })));
         setArchivedStandings(((standingResult.data ?? []) as Omit<ArchiveStanding, 'season'>[]).map(row => ({ ...row, season: yearByArchive.get(row.archive_id) ?? 0 })));
         const standingByArchiveAndName = new Map<string, ArchiveStanding>();
+        const standingByArchiveAndId = new Map<string, ArchiveStanding>();
         for (const row of (standingResult.data ?? []) as ArchiveStanding[]) {
           standingByArchiveAndName.set(row.archive_id + ':' + normalize(row.team_name), row);
+          if (row.cartola_team_id) standingByArchiveAndId.set(row.archive_id + ':' + row.cartola_team_id, row);
         }
         archivedEntries = ((competitionResult.data ?? []) as ArchiveCompetition[]).flatMap(competition => {
           const year = yearByArchive.get(competition.archive_id);
@@ -161,10 +163,16 @@ const HistoricalRecords = () => {
             const teamName = place.teamName as string;
             const standing = standingByArchiveAndName.get(competition.archive_id + ':' + normalize(teamName));
             const sourceRows = competition.source_snapshot?.selected?.dados_externos?.rows ?? competition.source_snapshot?.selected?.externalRows ?? [];
-            const sourceTeam = Array.isArray(sourceRows) ? sourceRows.find((row: any) => Array.isArray(row) && normalize(String(row[0] ?? '')) === normalize(teamName)) : null;
-            const sourceCartolaId = Array.isArray(sourceTeam) && sourceTeam[1] != null ? String(sourceTeam[1]) : null;
+            const sourceTeam = Array.isArray(sourceRows) ? sourceRows.find((row: any) => Array.isArray(row)
+              ? normalize(String(row[0] ?? '')) === normalize(teamName)
+              : normalize(String(row?.team_name ?? '')) === normalize(teamName)) : null;
+            const sourceCartolaId = Array.isArray(sourceTeam)
+              ? (sourceTeam[1] != null ? String(sourceTeam[1]) : null)
+              : (sourceTeam?.id_cartola != null ? String(sourceTeam.id_cartola) : null);
+            const standing = standingByArchiveAndName.get(competition.archive_id + ':' + normalize(teamName))
+              ?? (sourceCartolaId ? standingByArchiveAndId.get(competition.archive_id + ':' + sourceCartolaId) : undefined);
             const confirmed2026 = year === 2026 ? TECHNICIAN_BY_2026_TEAM[normalize(teamName)] : undefined;
-            const technicianName = confirmed2026?.name ?? place.managerName ?? null;
+            const technicianName = place.managerName ?? standing?.manager_name ?? confirmed2026?.name ?? null;
             const technicianKey = confirmed2026?.key ?? (technicianName ? HISTORICAL_TECHNICIAN_KEYS[normalize(technicianName)]?.key ?? 'name:' + normalize(technicianName) : null);
             return {
               id: competition.id + ':' + place.position,
