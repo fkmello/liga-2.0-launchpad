@@ -32,6 +32,10 @@ BEGIN
     RAISE EXCEPTION 'A temporada ainda não foi confirmada como encerrada pelo administrador.';
   END IF;
 
+  IF (p_payload->'summary'->'managerAssignmentsConfirmed') IS DISTINCT FROM 'true'::jsonb THEN
+    RAISE EXCEPTION 'Os técnicos responsáveis pelos pódios precisam ser conferidos e confirmados pelo administrador.';
+  END IF;
+
   IF COALESCE(p_payload->>'season', '') !~ '^[0-9]{4}$' THEN
     RAISE EXCEPTION 'Temporada inválida.';
   END IF;
