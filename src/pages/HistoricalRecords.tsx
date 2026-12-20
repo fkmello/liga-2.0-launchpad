@@ -238,14 +238,18 @@ const HistoricalRecords = () => {
   const teams = useMemo(() => {
     const groups = new Map<string, Entry[]>();
     entries.forEach(row => groups.set(row.team_key, [...(groups.get(row.team_key) ?? []), row]));
-    return [...groups.entries()].map(([key, records]) => ({
-      key,
-      name: records.slice().sort((a, b) => b.season - a.season)[0].team_name,
-      cartolaId: records.find(row => row.cartola_team_id)?.cartola_team_id ?? null,
-      records,
-      titles: records.filter(row => row.position === 1).length,
-      podiums: records.length,
-    })).sort((a, b) => b.titles - a.titles || b.podiums - a.podiums || a.name.localeCompare(b.name, 'pt-BR'));
+    return [...groups.entries()].map(([key, records]) => {
+      const newestRecords = records.slice().sort((a, b) => b.season - a.season || a.position - b.position);
+      return {
+        key,
+        name: newestRecords[0].team_name,
+        cartolaId: records.find(row => row.cartola_team_id)?.cartola_team_id ?? null,
+        badgeUrl: newestRecords.find(row => row.badge_url)?.badge_url ?? null,
+        records,
+        titles: records.filter(row => row.position === 1).length,
+        podiums: records.length,
+      };
+    }).sort((a, b) => b.titles - a.titles || b.podiums - a.podiums || a.name.localeCompare(b.name, 'pt-BR'));
   }, [entries]);
 
   const currentTechnician = technicians.find(row => row.key === selectedTechnician);
@@ -293,7 +297,7 @@ const HistoricalRecords = () => {
             </TabsContent>
             <TabsContent value="teams" className="space-y-3">
               <div className="relative"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={search} onChange={event => { setSearch(event.target.value); setSelectedTeam(''); }} placeholder="Buscar equipe ou ID Cartola..." className="pl-9" /></div>
-              {currentTeam ? <div className="space-y-3"><button onClick={() => setSelectedTeam('')} className="text-sm text-primary">← Voltar à lista</button><Card><CardHeader><CardTitle>{currentTeam.name}</CardTitle><p className="text-sm text-muted-foreground">{currentTeam.cartolaId ? 'ID Cartola: ' + currentTeam.cartolaId : 'Sem ID Cartola informado'}</p></CardHeader><CardContent className="grid grid-cols-2 gap-2 text-center"><div><p className="text-2xl font-bold">{currentTeam.titles}</p><p className="text-xs text-muted-foreground">Títulos</p></div><div><p className="text-2xl font-bold">{currentTeam.podiums}</p><p className="text-xs text-muted-foreground">Pódios</p></div></CardContent></Card>{currentTeam.records.slice().sort((a, b) => b.season - a.season || a.position - b.position).map(row => <RecordCard key={row.id} row={row} />)}</div> : filteredTeams.map(row => <button key={row.key} onClick={() => setSelectedTeam(row.key)} className="w-full text-left"><Card className="transition-colors hover:border-primary"><CardContent className="flex items-center gap-3 p-3"><Shield className="h-8 w-8 shrink-0 text-primary" /><div className="min-w-0 flex-1"><p className="truncate font-semibold">{row.name}</p><p className="text-xs text-muted-foreground">{row.podiums} pódios · {row.titles} títulos</p></div></CardContent></Card></button>)}
+              {currentTeam ? <div className="space-y-3"><button onClick={() => setSelectedTeam('')} className="text-sm text-primary">← Voltar à lista</button><Card><CardHeader><div className="flex items-center gap-3">{currentTeam.badgeUrl ? <img src={currentTeam.badgeUrl} alt="" className="h-12 w-12 shrink-0 object-contain" loading="lazy" /> : <Shield className="h-10 w-10 shrink-0 text-primary" />}<div className="min-w-0"><CardTitle>{currentTeam.name}</CardTitle><p className="text-sm text-muted-foreground">{currentTeam.cartolaId ? 'ID Cartola: ' + currentTeam.cartolaId : 'Sem ID Cartola informado'}</p></div></div></CardHeader><CardContent className="grid grid-cols-2 gap-2 text-center"><div><p className="text-2xl font-bold">{currentTeam.titles}</p><p className="text-xs text-muted-foreground">Títulos</p></div><div><p className="text-2xl font-bold">{currentTeam.podiums}</p><p className="text-xs text-muted-foreground">Pódios</p></div></CardContent></Card>{currentTeam.records.slice().sort((a, b) => b.season - a.season || a.position - b.position).map(row => <RecordCard key={row.id} row={row} />)}</div> : filteredTeams.map(row => <button key={row.key} onClick={() => setSelectedTeam(row.key)} className="w-full text-left"><Card className="transition-colors hover:border-primary"><CardContent className="flex items-center gap-3 p-3">{row.badgeUrl ? <img src={row.badgeUrl} alt="" className="h-10 w-10 shrink-0 object-contain" loading="lazy" /> : <Shield className="h-8 w-8 shrink-0 text-primary" />}<div className="min-w-0 flex-1"><p className="truncate font-semibold">{row.name}</p><p className="text-xs text-muted-foreground">{row.podiums} pódios · {row.titles} títulos</p></div></CardContent></Card></button>)}
               {filteredTeams.length === 0 && !currentTeam && <p className="py-6 text-center text-sm text-muted-foreground">Nenhuma equipe encontrada.</p>}
             </TabsContent>
           </Tabs>
