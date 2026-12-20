@@ -78,8 +78,8 @@ Deno.serve(async (req: Request) => {
     const body = await req.json();
     const rawIds = body?.ids;
 
-    if (!Array.isArray(rawIds) || rawIds.length === 0 || rawIds.length > 50) {
-      return new Response(JSON.stringify({ error: "Envie ids como uma lista com 1 a 50 IDs Cartola" }), {
+    if (!Array.isArray(rawIds) || rawIds.length === 0 || rawIds.length > 10) {
+      return new Response(JSON.stringify({ error: "Envie ids como uma lista com 1 a 10 IDs Cartola" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -93,10 +93,11 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    // Consultas sequenciais para evitar sobrecarregar a API pública do Cartola.
+    // Concorrência limitada para concluir cada lote rapidamente sem sobrecarregar a API pública.
     const results: BadgeResult[] = [];
-    for (const id of ids) {
-      results.push(await fetchTeamBadge(id));
+    for (let index = 0; index < ids.length; index += 5) {
+      const batch = ids.slice(index, index + 5);
+      results.push(...await Promise.all(batch.map((id) => fetchTeamBadge(id))));
     }
 
     const found = results.filter((item) => item.badge_url).length;
