@@ -102,7 +102,7 @@ const HistoricalRecords = () => {
       setError('');
       const [historicalResult, archivesResult] = await Promise.all([
         (supabase as any).from('historical_competition_podiums')
-          .select('id, season, tournament_slug, tournament_name, edition_number, position, technician_name, technician_identity_key, team_name, cartola_team_id, team_key')
+          .select('id, season, tournament_slug, tournament_name, edition_number, position, technician_name, technician_identity_key, team_name, badge_url, cartola_team_id, team_key')
           .gte('season', 2018).lte('season', 2025)
           .order('season', { ascending: false }).order('position', { ascending: true }),
         (supabase as any).from('season_archives')
@@ -304,7 +304,7 @@ const HistoricalRecords = () => {
 };
 
 const RecordCard = ({ row }: { row: Entry }) => (
-  <Card><CardContent className="flex items-center gap-3 p-3"><div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted font-bold">{row.position}º</div><div className="min-w-0 flex-1"><p className="font-semibold">{row.tournament_name}{row.edition_number > 1 ? ' · Edição ' + row.edition_number : ''}</p><p className="text-xs text-muted-foreground">{row.season} · {row.team_name}</p><p className="text-xs text-muted-foreground">{row.technician_name ?? 'Técnico não identificado'}</p></div>{row.position === 1 && <Award className="h-5 w-5 text-primary" />}</CardContent></Card>
+  <Card><CardContent className="flex items-center gap-3 p-3"><div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted font-bold">{row.position}º</div>{row.badge_url ? <img src={row.badge_url} alt="" className="h-9 w-9 shrink-0 object-contain" loading="lazy" /> : <div className="h-9 w-9 shrink-0" />}<div className="min-w-0 flex-1"><p className="font-semibold">{row.tournament_name}{row.edition_number > 1 ? ' · Edição ' + row.edition_number : ''}</p><p className="text-xs text-muted-foreground">{row.season} · {row.team_name}</p><p className="text-xs text-muted-foreground">{row.technician_name ?? 'Técnico não identificado'}</p></div>{row.position === 1 && <Award className="h-5 w-5 text-primary" />}</CardContent></Card>
 );
 
 export default HistoricalRecords;
