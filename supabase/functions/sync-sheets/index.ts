@@ -1527,6 +1527,9 @@ Deno.serve(async (req) => {
     if (!roleData) {
       return new Response(JSON.stringify({ error: "Acesso negado — apenas admins" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
+    if (claimsData.claims.aal !== "aal2") {
+      return new Response(JSON.stringify({ error: "Autenticação em duas etapas obrigatória.", code: "MFA_REQUIRED" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
 
     // Parse params
     const url = new URL(req.url);
