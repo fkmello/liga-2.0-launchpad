@@ -179,6 +179,12 @@ Deno.serve(async (req) => {
     if (roleError) throw roleError;
     if (!adminRole) return json({ error: "Acesso negado." }, 403);
 
+    // getClaims validates the JWT signature and exposes its AAL claim.
+    const { data: claimsData, error: claimsError } = await userClient.auth.getClaims(token);
+    if (claimsError || claimsData?.claims?.aal !== "aal2") {
+      return json({ error: "Autenticação em duas etapas obrigatória.", code: "MFA_REQUIRED" }, 403);
+    }
+
     if (req.method === "GET" && action === "accounts") {
       const page = Math.max(1, Number(url.searchParams.get("page") || "1"));
       const perPage = Math.min(100, Math.max(1, Number(url.searchParams.get("per_page") || "50")));

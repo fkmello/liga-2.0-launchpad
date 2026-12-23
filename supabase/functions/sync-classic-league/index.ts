@@ -94,6 +94,9 @@ Deno.serve(async (req) => {
         .maybeSingle();
       if (roleError) throw new Error(`Falha ao validar papel administrativo: ${roleError.message}`);
       if (!role) return json({ error: 'Acesso negado — apenas admins.' }, 403);
+      if (claimsData.claims.aal !== 'aal2') {
+        return json({ error: 'Autenticação em duas etapas obrigatória.', code: 'MFA_REQUIRED' }, 403);
+      }
     }
     const season = url.searchParams.has('season')
       ? Number(url.searchParams.get('season'))

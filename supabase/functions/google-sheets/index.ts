@@ -352,6 +352,31 @@ serve(async (req) => {
       });
     }
 
+    const serviceClient = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+    );
+    const callerId = String(claimsData.claims.sub || '');
+    const { data: adminRole, error: roleError } = await serviceClient
+      .from('user_roles')
+      .select('user_id')
+      .eq('user_id', callerId)
+      .eq('role', 'admin')
+      .maybeSingle();
+    if (roleError) throw roleError;
+    if (!adminRole) {
+      return new Response(JSON.stringify({ error: 'Acesso negado — apenas admins' }), {
+        status: 403,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+    if (claimsData.claims.aal !== 'aal2') {
+      return new Response(JSON.stringify({ error: 'Autenticação em duas etapas obrigatória.', code: 'MFA_REQUIRED' }), {
+        status: 403,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     const privateKey = Deno.env.get('GOOGLE_PRIVATE_KEY');
     if (!privateKey) {
       throw new Error('GOOGLE_PRIVATE_KEY is not configured');

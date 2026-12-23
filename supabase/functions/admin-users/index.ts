@@ -52,6 +52,16 @@ Deno.serve(async (req) => {
       });
     }
 
+    // getClaims validates the JWT signature and exposes its AAL claim.
+    const { data: claimsData, error: claimsError } =
+      await userClient.auth.getClaims(authHeader.replace("Bearer ", ""));
+    if (claimsError || claimsData?.claims?.aal !== "aal2") {
+      return new Response(JSON.stringify({ error: "Autenticação em duas etapas obrigatória.", code: "MFA_REQUIRED" }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const url = new URL(req.url);
     const action = url.searchParams.get("action");
 
