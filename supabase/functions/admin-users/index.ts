@@ -52,9 +52,10 @@ Deno.serve(async (req) => {
       });
     }
 
-    const { data: assurance, error: assuranceError } =
-      await userClient.auth.mfa.getAuthenticatorAssuranceLevel(authHeader.replace("Bearer ", ""));
-    if (assuranceError || assurance?.currentLevel !== "aal2") {
+    // getClaims validates the JWT signature and exposes its AAL claim.
+    const { data: claimsData, error: claimsError } =
+      await userClient.auth.getClaims(authHeader.replace("Bearer ", ""));
+    if (claimsError || claimsData?.claims?.aal !== "aal2") {
       return new Response(JSON.stringify({ error: "Autenticação em duas etapas obrigatória.", code: "MFA_REQUIRED" }), {
         status: 403,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
