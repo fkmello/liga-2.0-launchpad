@@ -72,11 +72,14 @@ AS $function$
     WHEN auth.uid() IS NOT NULL AND auth.uid() = _user_id THEN
       EXISTS (
         SELECT 1 FROM public.user_roles
-        WHERE user_id = _user_id
-          AND (
-            role = 'moderator'
-            OR (role = 'admin' AND coalesce(auth.jwt() ->> 'aal', 'aal1') = 'aal2')
-          )
+        WHERE user_id = _user_id AND role IN ('admin', 'moderator')
+      )
+      AND (
+        NOT EXISTS (
+          SELECT 1 FROM public.user_roles
+          WHERE user_id = _user_id AND role = 'admin'
+        )
+        OR coalesce(auth.jwt() ->> 'aal', 'aal1') = 'aal2'
       )
     ELSE false
   END
