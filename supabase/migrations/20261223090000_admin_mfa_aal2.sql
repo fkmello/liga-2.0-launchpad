@@ -16,17 +16,16 @@ AS $function$
       )
     WHEN auth.uid() IS NOT NULL AND auth.uid() = _user_id THEN
       CASE
-        WHEN _role = 'admin'::public.app_role THEN
-          coalesce(auth.jwt() ->> 'aal', 'aal1') = 'aal2'
-          AND EXISTS (
-            SELECT 1 FROM public.user_roles
-            WHERE user_id = _user_id AND role = _role
-          )
-        ELSE
-          EXISTS (
-            SELECT 1 FROM public.user_roles
-            WHERE user_id = _user_id AND role = _role
-          )
+        -- If this account has an admin role, no role-based policy may grant
+        -- access until the current JWT has reached AAL2.
+        WHEN EXISTS (
+          SELECT 1 FROM public.user_roles
+          WHERE user_id = _user_id AND role = 'admin'
+        ) AND coalesce(auth.jwt() ->> 'aal', 'aal1') <> 'aal2' THEN false
+        ELSE EXISTS (
+          SELECT 1 FROM public.user_roles
+          WHERE user_id = _user_id AND role = _role
+        )
       END
     ELSE false
   END
