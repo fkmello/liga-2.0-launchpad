@@ -75,6 +75,9 @@ Deno.serve(async (req) => {
         .eq('role', 'admin')
         .maybeSingle();
       if (!roleData) return json({ error: 'Acesso negado — apenas admins' }, 403);
+      if (claimsData.claims.aal !== 'aal2') {
+        return json({ error: 'Autenticação em duas etapas obrigatória.', code: 'MFA_REQUIRED' }, 403);
+      }
       authMode = 'admin';
       syncedBy = userId;
     }
