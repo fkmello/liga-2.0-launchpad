@@ -52,6 +52,15 @@ Deno.serve(async (req) => {
       });
     }
 
+    const { data: assurance, error: assuranceError } =
+      await userClient.auth.mfa.getAuthenticatorAssuranceLevel(authHeader.replace("Bearer ", ""));
+    if (assuranceError || assurance?.currentLevel !== "aal2") {
+      return new Response(JSON.stringify({ error: "Autenticação em duas etapas obrigatória.", code: "MFA_REQUIRED" }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const url = new URL(req.url);
     const action = url.searchParams.get("action");
 
