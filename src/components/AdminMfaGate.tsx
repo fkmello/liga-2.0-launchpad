@@ -150,7 +150,7 @@ const AdminMfaGate = ({ children }: { children: React.ReactNode }) => {
                 <div className="rounded-md border bg-muted p-3 text-sm font-mono break-all select-all">{secret}</div>
               </div>
               <p className="text-sm text-muted-foreground">
-                Depois de adicionar a conta no aplicativo, digite o código de 6 números exibido nele para confirmar a configuração.
+                Se possível, cadastre o mesmo QR Code em um segundo dispositivo seguro como cópia de segurança. Depois, digite o código de 6 números para confirmar. Não compartilhe a chave manual.
               </p>
             </div>
           )}
@@ -201,6 +201,17 @@ const AdminMfaGate = ({ children }: { children: React.ReactNode }) => {
           <p className="text-xs text-center text-muted-foreground">
             Esta etapa é obrigatória somente para administradores. Os demais participantes continuam usando o login normal.
           </p>
+          <Button
+            type="button"
+            className="w-full"
+            variant="ghost"
+            onClick={async () => {
+              await supabase.auth.signOut();
+              window.location.assign('/login');
+            }}
+          >
+            Sair da conta
+          </Button>
         </CardContent>
       </Card>
     </div>
