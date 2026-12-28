@@ -15,15 +15,6 @@ export const CATIMBA_TEST = {
   ],
 } as const;
 
-export type TeamMatch = {
-  name: string;
-  id: string;
-  prefix: string;
-  found: boolean;
-  path: string | null;
-  record: Record<string, unknown> | null;
-};
-
 const TEAM_ID_KEYS = new Set([
   "id",
   "timeid",
