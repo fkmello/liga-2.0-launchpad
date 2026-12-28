@@ -24,6 +24,7 @@ const resourceCache = new Map<string, {
   etag: string | null;
   payload: unknown;
   fetchedAt: number;
+  status: "fetched" | "not_published";
 }>();
 
 async function readCatimbaResource(target: ReturnType<typeof buildTestTargets>[number]) {
@@ -31,10 +32,15 @@ async function readCatimbaResource(target: ReturnType<typeof buildTestTargets>[n
   const now = Date.now();
 
   if (cached && now - cached.fetchedAt < target.minIntervalMs) {
-    return { status: "cached" as const, httpStatus: 200, etag: cached.etag, payload: cached.payload };
+    return {
+      status: cached.status === "not_published" ? "not_published" as const : "cached" as const,
+      httpStatus: cached.status === "not_published" ? 404 : 200,
+      etag: cached.etag,
+      payload: cached.payload,
+    };
   }
 
-  const headers = new Headers({ "Accept-Encoding": "gzip" });
+  const headers = new Headers();
   if (cached?.etag) headers.set("If-None-Match", cached.etag);
 
   const response = await fetch(target.url, {
@@ -49,7 +55,9 @@ async function readCatimbaResource(target: ReturnType<typeof buildTestTargets>[n
   }
 
   if (response.status === 404) {
-    return { status: "not_published" as const, httpStatus: 404, etag: response.headers.get("ETag"), payload: null };
+    const etag = response.headers.get("ETag");
+    resourceCache.set(target.url, { etag, payload: null, fetchedAt: now, status: "not_published" });
+    return { status: "not_published" as const, httpStatus: 404, etag, payload: null };
   }
 
   if (!response.ok) {
@@ -58,7 +66,7 @@ async function readCatimbaResource(target: ReturnType<typeof buildTestTargets>[n
 
   const payload = await response.json();
   const etag = response.headers.get("ETag");
-  resourceCache.set(target.url, { etag, payload, fetchedAt: now });
+  resourceCache.set(target.url, { etag, payload, fetchedAt: now, status: "fetched" });
   return { status: "fetched" as const, httpStatus: response.status, etag, payload };
 }
 
