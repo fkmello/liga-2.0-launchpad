@@ -51,7 +51,9 @@ async function readCatimbaResource(target: ReturnType<typeof buildTestTargets>[n
 
   if (response.status === 304 && cached) {
     cached.fetchedAt = now;
-    return { status: "not_modified" as const, httpStatus: 304, etag: cached.etag, payload: cached.payload };
+    return cached.status === "not_published"
+      ? { status: "not_published" as const, httpStatus: 404, etag: cached.etag, payload: null }
+      : { status: "not_modified" as const, httpStatus: 304, etag: cached.etag, payload: cached.payload };
   }
 
   if (response.status === 404) {
