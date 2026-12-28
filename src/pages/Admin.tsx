@@ -58,6 +58,26 @@ interface MarketStatus {
   status_mercado: number;
 }
 
+interface CatimbaDiagnosticResult {
+  diagnostic: string;
+  championshipId: string;
+  round: number;
+  requests: number;
+  results: Array<{
+    kind: 'lineups' | 'round_ranking';
+    teamName: string;
+    teamId: string;
+    requestedPrefix: string;
+    status: 'cached' | 'fetched' | 'not_modified' | 'not_published';
+    httpStatus: number;
+    etagReceived: boolean;
+    exactIdMatch: boolean;
+    matchPath: string | null;
+    record: Record<string, unknown> | null;
+  }>;
+  note: string;
+}
+
 const COPA_RODADAS = [5, 7, 13, 16, 21, 22, 25, 26, 34, 35, 38];
 const LIBERTA_SULA_RODADAS = [11, 12, 14, 15, 17, 18, 23, 24, 27, 28, 31, 32, 37];
 
@@ -88,6 +108,8 @@ const Admin = () => {
   const [syncCompleted, setSyncCompleted] = useState<SyncCompleted | null>(null);
   const [market, setMarket] = useState<MarketStatus | null>(null);
   const [marketLoading, setMarketLoading] = useState(false);
+  const [catimbaLoading, setCatimbaLoading] = useState(false);
+  const [catimbaResult, setCatimbaResult] = useState<CatimbaDiagnosticResult | null>(null);
 
   const isMarketOpen = market?.status_mercado === 1;
   const smartRodada = market ? market.rodada_atual - 1 : null;
@@ -134,6 +156,35 @@ const Admin = () => {
       loadMarketStatus();
     }
   }, [syncExpanded, loadLastSync, loadMarketStatus]);
+
+  const runCatimbaDiagnostic = async () => {
+    setCatimbaLoading(true);
+    setCatimbaResult(null);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error('Sessão não encontrada. Entre novamente no aplicativo.');
+
+      const res = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/catimba-diagnostic`,
+        {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${session.access_token}`,
+            'apikey': import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+          },
+        }
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+      setCatimbaResult(data as CatimbaDiagnosticResult);
+      toast.success('Consulta de diagnóstico ao Catimba concluída.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Não foi possível consultar o Catimba.');
+    } finally {
+      setCatimbaLoading(false);
+    }
+  };
 
   const executeSync = async (params: Record<string, string>, setLoading: (v: boolean) => void) => {
     setLoading(true);
@@ -219,6 +270,59 @@ const Admin = () => {
               <ChevronRight className="w-4 h-4 text-muted-foreground" />
             </button>
           ))}
+
+          {/* Catimba connectivity diagnostic — isolated and read-only */}
+          <div className="p-4 rounded-lg bg-card border border-border space-y-3">
+            <div className="flex items-center gap-3">
+              <Globe className="w-5 h-5 text-primary flex-shrink-0" />
+              <div>
+                <p className="text-sm font-semibold text-foreground">Teste de conexão — Parciais Catimba</p>
+                <p className="text-xs text-muted-foreground">
+                  Consulta somente leitura dos dados da Premier League, rodada 17. Não altera dados da Liga.
+                </p>
+              </div>
+            </div>
+            <Button onClick={runCatimbaDiagnostic} disabled={catimbaLoading} variant="outline" className="w-full">
+              <Globe className={`w-4 h-4 mr-2 ${catimbaLoading ? 'animate-pulse' : ''}`} />
+              {catimbaLoading ? 'Consultando Catimba...' : 'Testar acesso aos dados'}
+            </Button>
+
+            {catimbaResult && (
+              <div className="space-y-3 pt-2 border-t border-border">
+                <div className="text-xs text-muted-foreground">
+                  {catimbaResult.requests} arquivos consultados — Premier League, rodada {catimbaResult.round}
+                </div>
+                {catimbaResult.results.map((item) => (
+                  <div key={`${item.kind}-${item.teamId}`} className="rounded-md border border-border p-3 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-foreground">
+                        {item.teamName} — {item.kind === 'lineups' ? 'Escalação' : 'Pontuação da rodada'}
+                      </span>
+                      <Badge variant={item.status === 'not_published' ? 'secondary' : item.exactIdMatch ? 'default' : 'destructive'}>
+                        {item.status === 'not_published'
+                          ? 'Ainda não publicado'
+                          : item.exactIdMatch
+                            ? 'ID completo localizado'
+                            : 'ID não localizado'}
+                      </Badge>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground">
+                      Prefixo consultado: {item.requestedPrefix} · HTTP {item.httpStatus} · ETag: {item.etagReceived ? 'sim' : 'não'}
+                    </p>
+                    {item.record && (
+                      <details className="text-xs">
+                        <summary className="cursor-pointer text-primary">Ver dados encontrados</summary>
+                        <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded bg-muted p-2 text-[10px]">
+                          {JSON.stringify(item.record, null, 2)}
+                        </pre>
+                      </details>
+                    )}
+                  </div>
+                ))}
+                <p className="text-[11px] text-muted-foreground">{catimbaResult.note}</p>
+              </div>
+            )}
+          </div>
 
           {/* Sync Section */}
           <button
