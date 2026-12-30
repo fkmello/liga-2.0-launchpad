@@ -32,3 +32,6 @@ verify_jwt = false
 
 [functions.catimba-diagnostic]
 verify_jwt = true
+
+[functions.catimba-round18-diagnostic]
+verify_jwt = true

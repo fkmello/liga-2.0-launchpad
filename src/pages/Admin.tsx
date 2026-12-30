@@ -58,6 +58,22 @@ interface MarketStatus {
   status_mercado: number;
 }
 
+interface CatimbaRound18Result {
+  diagnostic: string;
+  championshipId: string;
+  round: number;
+  teamResults: Array<{
+    kind: string; teamName: string; teamId: string; requestedPrefix: string;
+    status: string; httpStatus: number; etagReceived: boolean; exactIdMatch: boolean;
+    matchPath: string | null; record: Record<string, unknown> | null;
+  }>;
+  sharedResults: Array<{ kind: string; status: string; httpStatus: number; etagReceived: boolean; data: unknown }>;
+  leagueId: string;
+  leagueResults: Array<{ kind: string; status: string; httpStatus: number; etagReceived: boolean; data: unknown }>;
+  cachePolicy: Record<string, string>;
+  note: string;
+}
+
 interface CatimbaDiagnosticResult {
   diagnostic: string;
   championshipId: string;
@@ -110,6 +126,8 @@ const Admin = () => {
   const [marketLoading, setMarketLoading] = useState(false);
   const [catimbaLoading, setCatimbaLoading] = useState(false);
   const [catimbaResult, setCatimbaResult] = useState<CatimbaDiagnosticResult | null>(null);
+  const [catimbaRound18Loading, setCatimbaRound18Loading] = useState(false);
+  const [catimbaRound18Result, setCatimbaRound18Result] = useState<CatimbaRound18Result | null>(null);
 
   const isMarketOpen = market?.status_mercado === 1;
   const smartRodada = market ? market.rodada_atual - 1 : null;
@@ -183,6 +201,33 @@ const Admin = () => {
       toast.error(err instanceof Error ? err.message : 'Não foi possível consultar o Catimba.');
     } finally {
       setCatimbaLoading(false);
+    }
+  };
+
+  const runCatimbaRound18Diagnostic = async () => {
+    setCatimbaRound18Loading(true);
+    setCatimbaRound18Result(null);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error('Sessão não encontrada. Entre novamente no aplicativo.');
+      const res = await fetch(
+        import.meta.env.VITE_SUPABASE_URL + '/functions/v1/catimba-round18-diagnostic',
+        {
+          method: 'GET',
+          headers: {
+            'Authorization': 'Bearer ' + session.access_token,
+            'apikey': import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+          },
+        }
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'HTTP ' + res.status);
+      setCatimbaRound18Result(data as CatimbaRound18Result);
+      toast.success('Consulta da rodada 18 concluída.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Não foi possível consultar a rodada 18.');
+    } finally {
+      setCatimbaRound18Loading(false);
     }
   };
 
@@ -320,6 +365,90 @@ const Admin = () => {
                   </div>
                 ))}
                 <p className="text-[11px] text-muted-foreground">{catimbaResult.note}</p>
+              </div>
+            )}
+          </div>
+
+          {/* Catimba round 18 live diagnostic — isolated and read-only */}
+          <div className="p-4 rounded-lg bg-card border border-border space-y-3">
+            <div className="flex items-center gap-3">
+              <Globe className="w-5 h-5 text-primary flex-shrink-0" />
+              <div>
+                <p className="text-sm font-semibold text-foreground">Teste de dados ao vivo — Parciais Catimba, rodada 18</p>
+                <p className="text-xs text-muted-foreground">
+                  Consulta as escalações dos dois times, pontuação ao vivo, jogos e retrato do campeonato. Somente leitura; não grava dados na Liga.
+                </p>
+              </div>
+            </div>
+            <Button onClick={runCatimbaRound18Diagnostic} disabled={catimbaRound18Loading} variant="outline" className="w-full">
+              <Globe className={catimbaRound18Loading ? 'w-4 h-4 mr-2 animate-pulse' : 'w-4 h-4 mr-2'} />
+              {catimbaRound18Loading ? 'Consultando rodada 18...' : 'Testar dados da rodada 18'}
+            </Button>
+            {catimbaRound18Result && (
+              <div className="space-y-3 pt-2 border-t border-border">
+                <p className="text-xs text-muted-foreground">
+                  {catimbaRound18Result.teamResults.length + catimbaRound18Result.sharedResults.length} recursos consultados — Premier League, rodada 18
+                </p>
+                {catimbaRound18Result.teamResults.map((item) => (
+                  <div key={item.teamId} className="rounded-md border border-border p-3 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-foreground">{item.teamName} — Escalação</span>
+                      <Badge variant={item.status === 'not_published' ? 'secondary' : item.exactIdMatch ? 'default' : 'destructive'}>
+                        {item.status === 'not_published' ? 'Ainda não publicado' : item.exactIdMatch ? 'ID completo localizado' : 'ID não localizado'}
+                      </Badge>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground">Prefixo: {item.requestedPrefix} · HTTP {item.httpStatus} · ETag: {item.etagReceived ? 'sim' : 'não'}</p>
+                    {item.record && (
+                      <details className="text-xs">
+                        <summary className="cursor-pointer text-primary">Ver escalação</summary>
+                        <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded bg-muted p-2 text-[10px]">{JSON.stringify(item.record, null, 2)}</pre>
+                      </details>
+                    )}
+                  </div>
+                ))}
+                {catimbaRound18Result.sharedResults.map((item) => (
+                  <div key={item.kind} className="rounded-md border border-border p-3 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-foreground">
+                        {item.kind === 'live_points' ? 'Pontuação ao vivo dos atletas' : item.kind === 'round_games' ? 'Jogos da rodada 18' : 'Retrato do campeonato'}
+                      </span>
+                      <Badge variant={item.status === 'not_published' ? 'secondary' : 'default'}>
+                        {item.status === 'not_published' ? 'Ainda não publicado' : 'HTTP ' + item.httpStatus}
+                      </Badge>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground">ETag: {item.etagReceived ? 'sim' : 'não'} · Cache conforme intervalo Catimba</p>
+                    {item.data !== null && (
+                      <details className="text-xs">
+                        <summary className="cursor-pointer text-primary">Ver dados recebidos</summary>
+                        <pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap break-all rounded bg-muted p-2 text-[10px]">{JSON.stringify(item.data, null, 2)}</pre>
+                      </details>
+                    )}
+                  </div>
+                ))}
+                <div className="pt-2 border-t border-border space-y-2">
+                  <p className="text-xs font-semibold text-foreground">Classificações da liga Teste Jaca</p>
+                  <p className="text-[11px] text-muted-foreground">Liga ID: {catimbaRound18Result.leagueId} · anual, mensal e turno</p>
+                  {catimbaRound18Result.leagueResults.map((item) => (
+                    <div key={item.kind} className="rounded-md border border-border p-3 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-foreground">
+                          {item.kind === 'annual_ranking' ? 'Classificação anual/acumulada' : item.kind === 'monthly_ranking' ? 'Classificação mensal' : 'Classificação por turno'}
+                        </span>
+                        <Badge variant={item.status === 'not_published' ? 'secondary' : 'default'}>
+                          {item.status === 'not_published' ? 'Ainda não publicado' : 'HTTP ' + item.httpStatus}
+                        </Badge>
+                      </div>
+                      <p className="text-[11px] text-muted-foreground">ETag: {item.etagReceived ? 'sim' : 'não'}</p>
+                      {item.data !== null && (
+                        <details className="text-xs">
+                          <summary className="cursor-pointer text-primary">Ver classificação recebida</summary>
+                          <pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap break-all rounded bg-muted p-2 text-[10px]">{JSON.stringify(item.data, null, 2)}</pre>
+                        </details>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                <p className="text-[11px] text-muted-foreground">{catimbaRound18Result.note}</p>
               </div>
             )}
           </div>
