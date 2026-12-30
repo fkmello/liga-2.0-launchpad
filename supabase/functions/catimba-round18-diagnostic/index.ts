@@ -85,10 +85,16 @@ Deno.serve(async (req) => {
         exactIdMatch: Boolean(match), matchPath: match?.path ?? null, record: match?.record ?? null,
       };
     }));
+    const leagueId = "f5d91a0f-966e-4bb0-b86c-f992146ced52";
     const sharedTargets = [
       { kind: "live_points", url: CATIMBA_BASE + "/pontos/" + championshipId + ".json", ttl: 30_000 },
       { kind: "round_games", url: CATIMBA_BASE + "/jogos/" + championshipId + "/rodada-" + round + ".json", ttl: 30_000 },
       { kind: "championship_snapshot", url: CATIMBA_BASE + "/retrato/" + championshipId + ".json", ttl: 30_000 },
+    ] as const;
+    const leagueTargets = [
+      { kind: "annual_ranking", url: CATIMBA_BASE + "/ranking/" + championshipId + "/" + leagueId + ".json" },
+      { kind: "monthly_ranking", url: CATIMBA_BASE + "/ranking/" + championshipId + "/" + leagueId + "/mes.json" },
+      { kind: "turn_ranking", url: CATIMBA_BASE + "/ranking/" + championshipId + "/" + leagueId + "/turno.json" },
     ] as const;
     const sharedResults = await Promise.all(sharedTargets.map(async (target) => {
       const upstream = await readResource(target.url, target.ttl);
@@ -97,9 +103,17 @@ Deno.serve(async (req) => {
         etagReceived: Boolean(upstream.etag), data: upstream.payload,
       };
     }));
+    const leagueResults = await Promise.all(leagueTargets.map(async (target) => {
+      const upstream = await readResource(target.url, 60_000);
+      return {
+        kind: target.kind, status: upstream.status, httpStatus: upstream.httpStatus,
+        etagReceived: Boolean(upstream.etag), data: upstream.payload,
+      };
+    }));
     return json({
-      diagnostic: "catimba_round18_read_only", championshipId, round, teamResults, sharedResults,
-      cachePolicy: { lineups: "5 minutos", livePointsAndGames: "30 segundos", conditionalRequests: "If-None-Match/ETag quando disponível" },
+      diagnostic: "catimba_round18_read_only", championshipId, round, leagueId,
+      teamResults, sharedResults, leagueResults,
+      cachePolicy: { lineups: "5 minutos", livePointsAndGames: "30 segundos", leagueRankings: "60 segundos nesta fase de diagnóstico", conditionalRequests: "If-None-Match/ETag quando disponível" },
       note: "Consulta somente leitura. Prefixos localizam arquivos; o vínculo dos times usa UUID completo. Dados não são gravados na Liga.",
     });
   } catch (error) {
