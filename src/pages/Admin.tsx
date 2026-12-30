@@ -68,6 +68,8 @@ interface CatimbaRound18Result {
     matchPath: string | null; record: Record<string, unknown> | null;
   }>;
   sharedResults: Array<{ kind: string; status: string; httpStatus: number; etagReceived: boolean; data: unknown }>;
+  leagueId: string;
+  leagueResults: Array<{ kind: string; status: string; httpStatus: number; etagReceived: boolean; data: unknown }>;
   cachePolicy: Record<string, string>;
   note: string;
 }
@@ -423,6 +425,29 @@ const Admin = () => {
                     )}
                   </div>
                 ))}
+                <div className="pt-2 border-t border-border space-y-2">
+                  <p className="text-xs font-semibold text-foreground">Classificações da liga Teste Jaca</p>
+                  <p className="text-[11px] text-muted-foreground">Liga ID: {catimbaRound18Result.leagueId} · anual, mensal e turno</p>
+                  {catimbaRound18Result.leagueResults.map((item) => (
+                    <div key={item.kind} className="rounded-md border border-border p-3 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-foreground">
+                          {item.kind === 'annual_ranking' ? 'Classificação anual/acumulada' : item.kind === 'monthly_ranking' ? 'Classificação mensal' : 'Classificação por turno'}
+                        </span>
+                        <Badge variant={item.status === 'not_published' ? 'secondary' : 'default'}>
+                          {item.status === 'not_published' ? 'Ainda não publicado' : 'HTTP ' + item.httpStatus}
+                        </Badge>
+                      </div>
+                      <p className="text-[11px] text-muted-foreground">ETag: {item.etagReceived ? 'sim' : 'não'}</p>
+                      {item.data !== null && (
+                        <details className="text-xs">
+                          <summary className="cursor-pointer text-primary">Ver classificação recebida</summary>
+                          <pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap break-all rounded bg-muted p-2 text-[10px]">{JSON.stringify(item.data, null, 2)}</pre>
+                        </details>
+                      )}
+                    </div>
+                  ))}
+                </div>
                 <p className="text-[11px] text-muted-foreground">{catimbaRound18Result.note}</p>
               </div>
             )}
